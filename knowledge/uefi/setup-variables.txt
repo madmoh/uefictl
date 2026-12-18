@@ -1,0 +1,21 @@
+# Names of UEFI variables that hold setup settings on common firmware.
+# The uninterpreted readout shows only these. Never add Secure Boot keys, MOK or password variables.
+setupvar	Setup
+setupvar	AmdSetup
+setupvar	AMD_PBS_SETUP
+setupvar	AOD_SETUP
+setupvar	CpuSetup
+setupvar	PchSetup
+setupvar	SaSetup
+setupvar	MeSetup
+setupvar	SiSetup
+setupvar	IntelSetup
+setupvar	SocketIioConfig
+setupvar	SocketCommonRcConfig
+setupvar	SocketMpLinkConfig
+setupvar	SocketMemoryConfig
+setupvar	SocketPowerManagementConfig
+setupvar	SocketProcessorCoreConfig
+setupvar	SystemConfig
+setupvar	SetupCpuFeatures
+setupvar	UsbSupport

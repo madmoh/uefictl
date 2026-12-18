@@ -1,0 +1,38 @@
+# Coverage
+
+Each motherboard with UEFI has basic support. Run uefictl to see what it shows on yours. The motherboards in this file have more.
+
+## Tiers
+
+| Tier | Requirement | What uefictl shows |
+|---|---|---|
+| Basic | None. This is the tier of each motherboard that this file does not list. | The boot order and the uninterpreted readout. |
+| Live-tested | uefictl has knowledge for the board identity. A contributor compared the interpreted readout with the setup menu on one computer, and all compared values agree. | The interpreted readout. Other CPUs, memory or settings can show differences. |
+| Extensively tested | Live-tested on two or more computers with different CPUs or memory. Contributors compared each setup menu page, two or more stored values for each vendor encoding, and the conditions that hide or grey out settings. | The interpreted readout, checked on more than one setup. |
+
+No tier allows writing.
+
+## Gigabyte Technology Co., Ltd.
+
+### X570 AORUS MASTER
+
+SMBIOS board name: `X570 AORUS MASTER`. Platform: AMD AM4, X570. SMBIOS reports the revision as `Default string`.
+
+| BIOS version | BIOS date | Tier | Knowledge | Live checks | Evidence |
+|---|---|---|---|---|---|
+| F40e | 2026-11-17 | Basic | | | firmware image |
+| F40d | 2026-09-17 | Live-tested | [x570-aorus-master-f40d.txt](gigabyte/x570-aorus-master-f40d.txt) | A | firmware image; efivarfs; setup menu video; preboot collector; live menu database |
+| F40a | 2026-04-14 | Basic | | | firmware image |
+| F39 | 2025-10-28 | Basic | | | firmware image |
+
+| Live check | Date | Revision | CPU | Memory | Compared |
+|---|---|---|---|---|---|
+| A | 2026-12-19 | 1.0 | AMD Ryzen 9 3900X | 2 × 32 GB Corsair CMK32GX4M1D3000C16 at 3000 MT/s | The setup menu pages in the setup menu video |
+
+### X570 AORUS ULTRA
+
+SMBIOS board name: `X570 AORUS ULTRA`. Platform: AMD AM4, X570.
+
+| BIOS version | BIOS date | Tier | Knowledge | Live checks | Evidence |
+|---|---|---|---|---|---|
+| F39 | 2025-10-28 | Basic | | | firmware image |

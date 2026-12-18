@@ -1,0 +1,45 @@
+term,definition,acceptable alternative terms,prohibited alternative terms
+uefictl,"The program that reads the firmware settings of the computer it runs on and shows them as the setup menu shows them.",,uefi-read; uefi-reader; x570 reader
+firmware,"The program in the flash chip of the motherboard that starts the computer and keeps its settings.",UEFI; BIOS,driver; BIOS driver
+UEFI,"The firmware standard that most computers made after about 2012 use.",UEFI firmware,EFI BIOS
+legacy BIOS,"Firmware that is older than UEFI and keeps its settings in CMOS memory.",CMOS BIOS,BIOS (when legacy BIOS is the only meaning)
+setup menu,"The screens that the firmware shows before the operating system starts, where the user changes settings.",BIOS setup; BIOS menu,BIOS UI; firmware UI
+setting,"One item that the user can change in the setup menu, for example XMP or Dynamic Vcore.",BIOS setting,option; knob; variable; question
+setting value,"The choice that a setting has, for example Auto or Profile1.",,option
+UEFI variable,"A named block of data that the firmware keeps in its non-volatile memory, for example Setup or AmdSetup. One UEFI variable holds many settings.",EFI variable; NVRAM variable,CMOS; registry; setting
+stored value,"The bytes that a UEFI variable holds for one setting.",raw value,current value; setting value
+displayed value,"The text that the setup menu shows for a stored value, for example −0.075 V or Auto.",,current value; decoded value
+effective value,"The value that the hardware uses, for example the CPU core voltage that a sensor measures.",measured value,current value; actual setting
+efivarfs,"The Linux file system at /sys/firmware/efi/efivars that shows the UEFI variables. uefictl reads stored values from it.",,EFI store dump
+interpreted readout,"The output of uefictl for a supported board: settings with their names, displayed values, menu locations and visibility.",,decoded dump
+uninterpreted readout,"The output of uefictl for a board without knowledge: the stored values of the setup-related UEFI variables, shown as bytes with their offsets.",raw readout,dump; full dump; EFI store dump
+contribute command,"The uefictl command that starts the coding agent of the user with the contribution guide, to add knowledge for the board of the user.",uefictl contribute,triage
+board identity,"The motherboard maker, motherboard model and BIOS version, which uefictl reads from SMBIOS.",,hardware ID; device ID
+BIOS version,"The version name that the motherboard maker gives to a firmware release, for example F40d.",firmware version,driver version
+knowledge,"The rules and data in uefictl that change stored values into settings and displayed values for one board identity. uefictl contains its knowledge. It reads no firmware file and no menu database when it runs.",knowledge base,dictionary; database file; profile; driver file
+module,"One part of the knowledge for one firmware family, for example Gigabyte AMD AM4. A contribution adds or changes a module.",vendor module,driver; plugin
+encoding,"The rule that changes a stored value into a displayed value, for example Gigabyte voltage code 38 to −0.075 V.",value encoding,format
+variable layout,"The positions and sizes of the settings in one UEFI variable. Some firmware has more than one layout for the same UEFI variable, and uefictl must select the correct one.",layout,schema; version
+visible,"A setting that the setup menu shows and lets the user change.",,enabled; active
+greyed out,"A setting that the setup menu shows but does not let the user change.",read-only (in the setup menu),disabled; inactive
+hidden,"A setting that has a stored value but that the setup menu does not show.",,disabled; removed
+Auto,"A setting value with which the firmware selects the effective value.",,default
+default value,"The setting value that the firmware sets when the user loads the defaults in the setup menu.",optimized default,Auto
+firmware image,"A file that contains the full firmware, for example the file on the support page of the motherboard maker. Contributors use it as evidence. uefictl does not use it.",BIOS file; firmware file,driver; driver file; BIOS driver; ROM
+firmware dump,"A copy of the firmware that a tool reads from the flash chip of the computer.",,firmware image; driver
+menu database,"The description of the setup menu that the firmware contains: menus, settings, setting values, help text and the conditions that hide settings. It is in the firmware image and in memory while the computer runs. Contributors use it as evidence. uefictl does not use it.",HII database; HII,dictionary; driver
+IFR,"The binary format of the forms in the menu database. Use this term only for that format.",Internal Forms Representation,
+question,"One item in an IFR form. Use this term only in IFR context. In all other context, use setting.",IFR question,
+preboot collector,"An EFI program that a contributor starts before the operating system to read data that is not available after the operating system starts.",collector,BIOS tool; BIOS reader
+evidence,"Data that a contributor collects to make or check knowledge: a firmware image, a menu database, stored values, setup menu photos or videos, preboot collector output and sensor readings.",,proof; dump
+contribution,"A change to the knowledge, the program or the guides that a contributor sends to the main repository as a pull request.",,fork; patch set kept in a fork
+contributor,"A person, or a coding agent for a person, who makes a contribution.",,
+coding agent,"An AI program that changes code, for example Claude Code or Codex. A contributor can let a coding agent do the full contribution with the guides in the repository.",agent,bot; AI
+guide,"Instructions in the repository that tell a coding agent or a person how to collect evidence and make a contribution.",agent guide; playbook,manual
+tier,"How much contributors tested the knowledge for one BIOS version of one motherboard: basic, live-tested or extensively tested. knowledge/coverage.md defines the tiers.",coverage tier,level; support level
+basic support,"What uefictl shows for each motherboard with UEFI without knowledge: the boot order and the uninterpreted readout.",basic tier,generic support; partial support
+live check,"One comparison of the interpreted readout with the setup menu on one computer, recorded in knowledge/coverage.md.",,test run
+supported board,"A board identity with the tier live-tested or extensively tested.",supported,compatible; working
+write,"A change of a stored value by uefictl. This is not available now. It will be available only for tested configurations.",,flash; patch; set (for firmware flashing)
+tested configuration,"An exact combination of motherboard, BIOS version, CPU, memory and settings for which contributors tested writes.",,supported board; compatible hardware
+flash,"To replace the firmware in the flash chip. uefictl does not flash firmware.",,write; update settings

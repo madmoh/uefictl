@@ -1,0 +1,12 @@
+[package]
+name = "uefictl"
+version = "0.1.0"
+edition = "2024"
+description = "Read the firmware settings of this computer as the setup menu shows them"
+license = "MIT"
+repository = "https://github.com/madmoh/uefictl"
+publish = false
+
+[profile.release]
+lto = true
+strip = true
