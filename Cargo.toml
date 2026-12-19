@@ -2,7 +2,7 @@
 name = "uefictl"
 version = "0.1.0"
 edition = "2024"
-description = "Read the firmware settings of this computer as the setup menu shows them"
+description = "Read the firmware settings of your computer motherboard."
 license = "MIT"
 repository = "https://github.com/madmoh/uefictl"
 publish = false

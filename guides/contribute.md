@@ -2,7 +2,7 @@
 
 You are a coding agent. The user started you with `uefictl contribute`. Your task is to add or correct the uefictl knowledge for the board of this computer, and to send it to the main uefictl repository as a pull request. Continue across as many turns as necessary. Prepare the tools, collect the evidence and check the results yourself. Ask the user only for approval, access, missing information or an action that requires a person. Explain the next action and continue when the user replies.
 
-Use the terms in `glossary.csv`. Do not use the prohibited terms.
+Use the terms in `GLOSSARY.csv`. Do not use the prohibited terms.
 
 ## Safety rules
 
@@ -31,7 +31,7 @@ Exclude secrets and personal data. Give the user the exact command to resume wit
 
 ## Steps
 
-1. Work in `repo/`. Read `AGENTS.md`, `glossary.csv` and `guides/knowledge.md`.
+1. Work in `repo/`. Read `AGENTS.md`, `GLOSSARY.csv` and `guides/knowledge.md`.
 2. Run `cargo run --release` and keep the output. It shows the interpreted readout or the uninterpreted readout for this computer.
 3. Check the current knowledge and coverage. For an existing board identity, identify corrections or additional live checks. For a new BIOS version, verify its layout independently. Change the tier only when the evidence meets the requirements in `knowledge/coverage.md`. Collect evidence with `guides/evidence.md`. Record the source of each fact.
 4. Write the knowledge file in `knowledge/<vendor>/` as `guides/knowledge.md` describes. Do not change the code in `src/` for a new board. If the knowledge format cannot express a fact, record the limitation. Continue with facts that the format supports. If the limitation blocks all useful changes, save progress and explain what is missing.

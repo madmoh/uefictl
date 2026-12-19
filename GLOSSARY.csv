@@ -1,30 +1,30 @@
 term,definition,acceptable alternative terms,prohibited alternative terms
-uefictl,"The program that reads the firmware settings of the computer it runs on and shows them as the setup menu shows them.",,uefi-read; uefi-reader; x570 reader
+uefictl,"A program that reads motherboard firmware settings.",UEFI Control,uefi-read; uefi-reader; x570 reader
 firmware,"The program in the flash chip of the motherboard that starts the computer and keeps its settings.",UEFI; BIOS,driver; BIOS driver
 UEFI,"The firmware standard that most computers made after about 2012 use.",UEFI firmware,EFI BIOS
 legacy BIOS,"Firmware that is older than UEFI and keeps its settings in CMOS memory.",CMOS BIOS,BIOS (when legacy BIOS is the only meaning)
 setup menu,"The screens that the firmware shows before the operating system starts, where the user changes settings.",BIOS setup; BIOS menu,BIOS UI; firmware UI
-setting,"One item that the user can change in the setup menu, for example XMP or Dynamic Vcore.",BIOS setting,option; knob; variable; question
-setting value,"The choice that a setting has, for example Auto or Profile1.",,option
-UEFI variable,"A named block of data that the firmware keeps in its non-volatile memory, for example Setup or AmdSetup. One UEFI variable holds many settings.",EFI variable; NVRAM variable,CMOS; registry; setting
+setting,"An item in the setup menu that controls firmware behavior, such as the boot order.",BIOS setting,option; knob; variable; question
+setting value,"A choice for a setting, such as a boot device or a voltage.",,option
+UEFI variable,"A named block of data that the firmware stores. One UEFI variable can hold the stored values for many settings.",EFI variable; NVRAM variable,CMOS; registry; setting
 stored value,"The bytes that a UEFI variable holds for one setting.",raw value,current value; setting value
-displayed value,"The text that the setup menu shows for a stored value, for example −0.075 V or Auto.",,current value; decoded value
+displayed value,"The text that the setup menu shows for a stored value. Use the exact label from the setup menu.",,current value; decoded value
 effective value,"The value that the hardware uses, for example the CPU core voltage that a sensor measures.",measured value,current value; actual setting
 efivarfs,"The Linux file system at /sys/firmware/efi/efivars that shows the UEFI variables. uefictl reads stored values from it.",,EFI store dump
 interpreted readout,"The output of uefictl for a supported board: settings with their names, displayed values, menu locations and visibility.",,decoded dump
 uninterpreted readout,"The output of uefictl for a board without knowledge: the stored values of the setup-related UEFI variables, shown as bytes with their offsets.",raw readout,dump; full dump; EFI store dump
 contribute command,"The uefictl command that starts the coding agent of the user with the contribution guide, to add knowledge for the board of the user.",uefictl contribute,triage
 board identity,"The motherboard maker, motherboard model and BIOS version, which uefictl reads from SMBIOS.",,hardware ID; device ID
-BIOS version,"The version name that the motherboard maker gives to a firmware release, for example F40d.",firmware version,driver version
+BIOS version,"The version that the motherboard maker assigns to a firmware release.",firmware version,driver version
 knowledge,"The rules and data in uefictl that change stored values into settings and displayed values for one board identity. uefictl contains its knowledge. It reads no firmware file and no menu database when it runs.",knowledge base,dictionary; database file; profile; driver file
-module,"One part of the knowledge for one firmware family, for example Gigabyte AMD AM4. A contribution adds or changes a module.",vendor module,driver; plugin
-encoding,"The rule that changes a stored value into a displayed value, for example Gigabyte voltage code 38 to −0.075 V.",value encoding,format
+module,"The part of the knowledge that covers one firmware family.",vendor module,driver; plugin
+encoding,"The rule that maps a stored value to a displayed value.",value encoding,format
 variable layout,"The positions and sizes of the settings in one UEFI variable. Some firmware has more than one layout for the same UEFI variable, and uefictl must select the correct one.",layout,schema; version
 visible,"A setting that the setup menu shows and lets the user change.",,enabled; active
 greyed out,"A setting that the setup menu shows but does not let the user change.",read-only (in the setup menu),disabled; inactive
 hidden,"A setting that has a stored value but that the setup menu does not show.",,disabled; removed
-Auto,"A setting value with which the firmware selects the effective value.",,default
-default value,"The setting value that the firmware sets when the user loads the defaults in the setup menu.",optimized default,Auto
+automatic selection,"A setting value that lets the firmware select the effective value. The setup menu label depends on the firmware.",,default value
+default value,"The setting value that the firmware restores when the user loads the defaults. A default value can specify automatic selection.",,
 firmware image,"A file that contains the full firmware, for example the file on the support page of the motherboard maker. Contributors use it as evidence. uefictl does not use it.",BIOS file; firmware file,driver; driver file; BIOS driver; ROM
 firmware dump,"A copy of the firmware that a tool reads from the flash chip of the computer.",,firmware image; driver
 menu database,"The description of the setup menu that the firmware contains: menus, settings, setting values, help text and the conditions that hide settings. It is in the firmware image and in memory while the computer runs. Contributors use it as evidence. uefictl does not use it.",HII database; HII,dictionary; driver

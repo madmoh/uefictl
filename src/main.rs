@@ -5,8 +5,9 @@ mod readout;
 
 use std::env;
 
-const HELP: &str = "\
-uefictl shows the firmware settings of this computer as the setup menu shows them.
+const HELP: &str = concat!(
+    env!("CARGO_PKG_DESCRIPTION"),
+    "
 
 Usage:
   uefictl [--all] [SEARCH]       Show the settings. SEARCH shows only matching settings.
@@ -15,7 +16,8 @@ Usage:
 Options:
   --all        Also show hidden settings and settings in restricted menus.
   -h, --help   Show this help.
-  -V, --version  Show the version.";
+  -V, --version  Show the version."
+);
 
 unsafe extern "C" {
     fn signal(signum: i32, handler: usize) -> usize;

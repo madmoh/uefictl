@@ -1,31 +1,46 @@
-# uefictl
+# UEFI Control (uefictl)
 
-uefictl shows the settings of the motherboard firmware (UEFI or legacy BIOS) as the setup menu shows them.
+Read the firmware settings of your computer motherboard.
 
-## Install
+## Installation
 
-    cargo install --git https://github.com/madmoh/uefictl
+Download the [latest release](https://github.com/madmoh/uefictl/releases/latest) or install a package from the [Arch User Repository (AUR)](https://aur.archlinux.org/packages?K=uefictl).
 
-Or download `uefictl` from the [latest release](https://github.com/madmoh/uefictl/releases/latest).
+To install with Cargo, run this command.
 
-## Use
+```bash
+cargo install --git https://github.com/madmoh/uefictl
+```
 
-    uefictl          Show the settings.
-    uefictl cpu      Show only the settings that match "cpu".
-    uefictl --all    Also show hidden settings.
+## Usage
 
-## What to expect
+```bash
+uefictl          # Show the settings.
+uefictl cpu      # Show settings that match "cpu".
+uefictl --all    # Include hidden settings and settings in restricted menus.
+```
 
-For a motherboard with knowledge, uefictl shows each setting with its menu path and the value that the setup menu shows. It marks greyed-out settings. For other motherboards, it shows the stored values of the setup variables as bytes.
+## Output
 
-uefictl shows stored values. The hardware can use different effective values, for example when a setting is Auto.
+- For a supported motherboard and BIOS version, settings appear under their setup menu paths.
+- Stored values appear as text or numbers from the setup menu.
+- Greyed-out settings carry the label `(greyed out)`.
+- The boot order appears under `Boot` when available.
+- For motherboards and BIOS versions with only basic support, the readout shows stored values as bytes.
 
-## Contribute
+## Contributing
 
-Run `uefictl contribute`. It starts your coding agent, such as Claude Code or Codex, with the contribution guide. The agent collects evidence, adds knowledge for your motherboard and prepares a pull request.
+Run `uefictl contribute` to start the first available coding agent. Run `uefictl contribute --help` to list the agents on your computer. To select one, use its command name, for example `uefictl contribute opencode`.
+
+The agent follows the [contribution guide](guides/contribute.md) to set up a workspace, collect evidence and prepare a pull request for your motherboard. It asks for approval before it submits the pull request.
 
 ## Limitations
 
-- Each motherboard with UEFI has basic support. Few motherboards have the interpreted readout. [Coverage](knowledge/coverage.md) lists them with their BIOS versions and test tiers.
-- All motherboards that run Linux with UEFI or legacy BIOS are in scope. uefictl does not read legacy BIOS settings yet.
-- uefictl does not change settings. Writing can come after more contribution, only for tested configurations and after extensive testing.
+- Linux must start in UEFI mode. Legacy BIOS settings are currently unsupported.
+- See [coverage](knowledge/coverage.md) for motherboard models, BIOS versions and test tiers.
+- When the firmware selects a value automatically, the effective value can differ from the displayed value.
+- Access is read-only. Future support for writing will require a tested configuration.
+
+## Credits
+
+Thanks to the contributors to [uefisettings](https://github.com/linuxboot/uefisettings), [uefi-mirror](https://github.com/chadcox/uefi-mirror) and [UEFITool](https://github.com/LongSoft/UEFITool). See the [full credits](CREDITS.md).

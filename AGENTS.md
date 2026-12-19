@@ -1,10 +1,10 @@
 # uefictl
 
-uefictl is one program that shows the firmware settings of the computer it runs on as the setup menu shows them.
+Read the firmware settings of your computer motherboard.
 
 ## Terms
 
-- Each term in code, output, guides and documentation agrees with `glossary.csv`. Prohibited alternative terms never occur.
+- Each term in code, output, guides and documentation agrees with `GLOSSARY.csv`. Prohibited alternative terms never occur.
 
 ## Program
 
@@ -22,7 +22,7 @@ uefictl is one program that shows the firmware settings of the computer it runs 
 
 ## Documentation
 
-- `README.md` is very short and contains only what uefictl is, how to use it, what to expect, how to contribute, and the limitations: the supported hardware and firmware, and writing.
+- `README.md` is very short and contains only what uefictl is, how to use it, what to expect, how to contribute, the limits on hardware, firmware and writing, and a link to `CREDITS.md`.
 - Change `README.md` only after explicit confirmation from the user.
 - `knowledge/coverage.md` lists each motherboard and BIOS version with knowledge or evidence, with its tier and live checks. A contribution updates it in the same pull request.
 - `CREDITS.md` names each project that uefictl used or learned from, with uefisettings first.
