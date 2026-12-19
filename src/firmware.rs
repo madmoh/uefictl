@@ -53,8 +53,8 @@ pub fn variables_named(names: &[&str]) -> Vec<(String, String, Vec<u8>)> {
     found
 }
 
-/// The boot entries in BootOrder, as their descriptions.
-pub fn boot_order() -> Vec<String> {
+/// Boot identifiers and descriptions in firmware order.
+pub fn boot_order() -> Vec<(String, Option<String>)> {
     let order = variable("BootOrder", GLOBAL).unwrap_or_default();
     order
         .as_chunks::<2>()
@@ -62,9 +62,9 @@ pub fn boot_order() -> Vec<String> {
         .iter()
         .map(|&n| u16::from_le_bytes(n))
         .map(|n| {
-            variable(&format!("Boot{n:04X}"), GLOBAL)
-                .and_then(|data| description(&data))
-                .unwrap_or_else(|| format!("Boot{n:04X}"))
+            let key = format!("Boot{n:04X}");
+            let label = variable(&key, GLOBAL).and_then(|data| description(&data));
+            (key, label)
         })
         .collect()
 }

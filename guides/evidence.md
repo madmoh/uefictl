@@ -39,4 +39,4 @@ Some condition inputs exist only before the operating system starts (for example
 
 ## Sensors (optional)
 
-Linux hardware monitoring (`/sys/class/hwmon`) shows effective values, for example voltages and fan speeds. Use them only to check encodings. A sensor reading is an effective value, not a stored value.
+Linux hardware monitoring (`/sys/class/hwmon`) shows measured values, for example voltages and fan speeds. Use them only to check encodings. A measured value is not a stored value or an effective value, and uefictl does not show it.

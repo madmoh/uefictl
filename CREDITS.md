@@ -15,3 +15,6 @@ uefictl uses ideas and knowledge from these projects.
 - fwupd (https://github.com/fwupd/fwupd) and libfprint (https://gitlab.freedesktop.org/libfprint/libfprint): the model of hardware support that contributions add without changes to the core.
 - NBFC-Linux (https://github.com/nbfc-linux/nbfc-linux) and LibreHardwareMonitor (https://github.com/LibreHardwareMonitor/LibreHardwareMonitor): the model of community hardware knowledge.
 - T3 Code (https://github.com/pingdotgg/t3code): its triage command is the model for `uefictl contribute`.
+- util-linux (https://github.com/util-linux/util-linux), pciutils (https://github.com/pciutils/pciutils) and lm-sensors (https://github.com/lm-sensors/lm-sensors): the model of the readout layout.
+- Serde (https://serde.rs/) and serde-saphyr (https://github.com/bourumir-wyngs/serde-saphyr): write the readout as YAML.
+- libc (https://github.com/rust-lang/libc): the Linux signal and file access bindings.

@@ -8150,15 +8150,6 @@ hide	@AOD_SETUP:223:1 1 eq not
 hide	@AOD_SETUP:142:1 2 eq not @AOD_SETUP:613:1 1 eq not or
 route	false
 
-setting	AOD_SETUP	182	1
-path	Settings > AMD Overclocking Option > CPU Boost Clock Override
-type	option
-option	1	Enabled
-option	0	Disabled
-hide	@AOD_SETUP:223:1 1 eq not
-hide	@AOD_SETUP:142:1 2 eq not @AOD_SETUP:318:1 1 eq not or
-route	false
-
 setting	AOD_SETUP	370	2
 path	Settings > AMD Overclocking Option > Curve Optimizer > All Core Curve Optimizer Magnitude
 path	Settings > AMD Overclocking > Precision Boost Overdrive > Curve Optimizer > All Core Curve Optimizer Magnitude
@@ -10533,7 +10524,7 @@ route	false
 
 setting	Setup@ec87d643	225	4
 path	Tweaker > Advanced CPU Settings > CPU Frequency
-type	number	1	0	-1		
+type	calculated
 grey	@Setup@ec87d643:225:4 @Setup@ec87d643:225:4 eq
 route	false
 
@@ -10774,8 +10765,7 @@ route	false
 
 setting	Setup@ec87d643	270	2
 path	Tweaker > Advanced Memory Settings > Memory Frequency(MHz)
-type	number	1	0	-1		MHz
-special	65535	Firmware default
+type	calculated
 grey	@Setup@ec87d643:270:2 @Setup@ec87d643:270:2 eq
 route	false
 
@@ -11877,8 +11867,7 @@ route	false
 
 setting	Setup@ec87d643	273	4
 path	Tweaker > Advanced Memory Settings > Profile DDR Voltage
-type	number	1	0	-1		
-special	4294967295	Firmware default
+type	calculated
 grey	@Setup@ec87d643:273:4 @Setup@ec87d643:273:4 eq
 route	false
 
@@ -11943,7 +11932,7 @@ route	false
 
 setting	Setup@ec87d643	225	4
 path	Tweaker > CPU Frequency
-type	number	1	0	-1		
+type	calculated
 grey	@Setup@ec87d643:225:4 @Setup@ec87d643:225:4 eq
 route	false
 
@@ -12715,6 +12704,7 @@ option	96	+0.28750 V
 option	97	+0.29375 V
 option	98	+0.30000 V
 special	65535	Auto
+effective	@Setup@ec87d643:421:2 0 eq	+0.00000V
 grey	@Setup@ec87d643:421:2 0 eq @Setup@ec87d643:421:2 2 ge or @SystemAccess:0:1 1 eq or
 route	false
 
@@ -12773,17 +12763,8 @@ option	48	-0.01250 V
 option	49	-0.00625 V
 option	50	+0.00000 V
 special	65535	Auto
+effective	@Setup@ec87d643:417:2 0 eq	+0.00000V
 grey	@ProcMitAttrib:30:1 0 eq @Setup@ec87d643:417:2 0 eq and @Setup@ec87d643:417:2 2 ge or @SystemAccess:0:1 1 eq or
-route	false
-
-setting	Setup@ec87d643	265	1
-path	Tweaker > Extreme Memory Profile(X.M.P.)
-type	option
-option	0	Disabled
-option	1	Profile1
-option	2	Profile2
-hide	@MemMitAttrib:0:1 1 eq
-grey	@SystemAccess:0:1 1 eq
 route	false
 
 setting	Setup@ec87d643	265	1
@@ -12812,14 +12793,13 @@ route	false
 
 setting	Setup@ec87d643	234	4
 path	Tweaker > Host Clock Value
-type	number	0.01	80	2		MHz
+type	calculated
 grey	@Setup@ec87d643:229:4 @Setup@ec87d643:229:4 eq
 route	false
 
 setting	Setup@ec87d643	270	2
 path	Tweaker > Memory Frequency(MHz)
-type	number	1	0	-1		MHz
-special	65535	Firmware default
+type	calculated
 grey	@Setup@ec87d643:270:2 @Setup@ec87d643:270:2 eq
 route	false
 
@@ -13040,13 +13020,6 @@ option	0	Auto
 option	1	Enabled
 option	2	Disabled
 hide	@Setup@ec87d643:229:4 0 eq not
-route	false
-
-setting	Setup@ec87d643	268	2
-path	Tweaker > System Memory Multiplier
-type	number	1	0	-1		
-special	65535	Auto
-grey	@SystemAccess:0:1 1 eq
 route	false
 
 setting	Setup@ec87d643	268	2

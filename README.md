@@ -14,19 +14,20 @@ cargo install --git https://github.com/madmoh/uefictl
 
 ## Usage
 
+Run `uefictl` to read all settings as YAML. To select visible settings, pipe the output to [yq](https://github.com/mikefarah/yq).
+
 ```bash
-uefictl          # Show the settings.
-uefictl cpu      # Show settings that match "cpu".
-uefictl --all    # Include hidden settings and settings in restricted menus.
+uefictl | yq '.settings[] | select(.status == "visible")'
 ```
 
 ## Output
 
-- For a supported motherboard and BIOS version, settings appear under their setup menu paths.
-- Stored values appear as text or numbers from the setup menu.
-- Greyed-out settings carry the label `(greyed out)`.
-- The boot order appears under `Boot` when available.
-- For motherboards and BIOS versions with only basic support, the readout shows stored values as bytes.
+- The readout starts with the board identity and boot order. A missing boot description appears as `null`.
+- For a supported motherboard and BIOS version, visible settings appear first. Each row includes the setting, displayed value, status, menu path and ID. The ID identifies the variable key, byte offset, width in bytes and occurrence in the knowledge file. `other_paths` lists additional menu paths.
+- Hidden settings remain in the readout. `menu restricted` means that all routes to the menu are closed.
+- `effective_value` shows the value that the firmware applies, when the knowledge gives it.
+- A `null` displayed value has a `note` with the reason. `stored_value` gives the stored value as a hexadecimal number, and `possible_values` lists any matching labels.
+- With basic support, each UEFI variable has a name, GUID, size and stored bytes with hexadecimal offsets.
 
 ## Contributing
 

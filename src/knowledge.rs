@@ -1,8 +1,6 @@
 //! Parse the knowledge files that build.rs compiles into the program.
 //! The format is described in guides/knowledge.md.
 
-include!(concat!(env!("OUT_DIR"), "/knowledge.rs"));
-
 pub struct Board {
     pub vendor: String,
     pub name: String,
@@ -32,6 +30,8 @@ pub struct Setting {
     pub paths: Vec<String>,
     pub format: Format,
     pub specials: Vec<(u64, String)>,
+    /// Conditions with the effective value that applies when the condition is true.
+    pub effective: Vec<(String, String)>,
     pub hide: Vec<String>,
     pub grey: Vec<String>,
     pub routes: Vec<String>,
@@ -40,6 +40,8 @@ pub struct Setting {
 pub enum Format {
     Options(Vec<(u64, String)>),
     Hex,
+    /// The setup menu calculates the value that it shows. The stored value has no meaning.
+    Calculated,
     Number {
         factor: f64,
         base: f64,
@@ -49,25 +51,7 @@ pub enum Format {
     },
 }
 
-/// Names of UEFI variables that hold setup settings on common firmware.
-/// The uninterpreted readout shows only these.
-pub fn setup_variable_names() -> Vec<&'static str> {
-    FILES
-        .iter()
-        .flat_map(|f| f.lines())
-        .filter_map(|l| l.strip_prefix("setupvar\t"))
-        .collect()
-}
-
-pub fn find(vendor: &str, name: &str, bios: &str) -> Option<Board> {
-    FILES.iter().find_map(|text| {
-        let first = text.lines().find(|l| l.starts_with("board\t"))?;
-        let f: Vec<&str> = first.split('\t').collect();
-        (f[1..] == [vendor, name, bios]).then(|| parse(text))
-    })
-}
-
-fn parse(text: &str) -> Board {
+pub fn parse(text: &str) -> Board {
     let mut board = Board {
         vendor: String::new(),
         name: String::new(),
@@ -106,6 +90,7 @@ fn parse(text: &str) -> Board {
                 paths: Vec::new(),
                 format: Format::Options(Vec::new()),
                 specials: Vec::new(),
+                effective: Vec::new(),
                 hide: Vec::new(),
                 grey: Vec::new(),
                 routes: Vec::new(),
@@ -115,13 +100,15 @@ fn parse(text: &str) -> Board {
                 s.format = match f[1] {
                     "option" => Format::Options(Vec::new()),
                     "hex" => Format::Hex,
-                    _ => Format::Number {
+                    "calculated" => Format::Calculated,
+                    "number" => Format::Number {
                         factor: f[2].parse().unwrap(),
                         base: f[3].parse().unwrap(),
                         decimals: f[4].parse().unwrap(),
                         prefix: f[5].into(),
                         unit: f[6].into(),
                     },
+                    other => panic!("unknown setting type {other}"),
                 }
             }
             ("option", Some(s)) => {
@@ -130,19 +117,32 @@ fn parse(text: &str) -> Board {
                 }
             }
             ("special", Some(s)) => s.specials.push((f[1].parse().unwrap(), f[2].into())),
+            ("effective", Some(s)) => s.effective.push((f[1].into(), f[2].into())),
             ("hide", Some(s)) => s.hide.push(f[1].into()),
             ("grey", Some(s)) => s.grey.push(f[1].into()),
             ("route", Some(s)) => s.routes.push(f[1].into()),
-            (other, _) => panic!(
-                "knowledge for {} {}: unknown line type {other}",
-                board.name, board.bios
-            ),
+            ("setupvar", None) if f.len() == 2 => (),
+            (other, _) => panic!("unexpected line type {other}"),
         }
+    }
+    for s in &board.settings {
+        assert!(
+            !s.paths.is_empty()
+                && (1..=8).contains(&s.width)
+                && board.variables.iter().any(|v| v.key == s.variable),
+            "invalid setting {} at offset {}",
+            s.variable,
+            s.offset
+        );
     }
     board
 }
 
 fn hex(text: &str) -> Vec<u8> {
+    assert!(
+        text.len().is_multiple_of(2) && text.bytes().all(|b| b.is_ascii_hexdigit()),
+        "invalid fixed bytes {text}"
+    );
     (0..text.len())
         .step_by(2)
         .map(|i| u8::from_str_radix(&text[i..i + 2], 16).unwrap())

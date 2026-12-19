@@ -1,9 +1,11 @@
 //! Turn stored values into the interpreted readout, or show the uninterpreted readout.
 
-use std::collections::HashMap;
+use serde::Serialize;
+use serde_saphyr::{FlowMap, ser_options, to_io_writer_with_options};
+use std::collections::{BTreeMap, HashMap};
 
-use crate::firmware::{self, Identity};
-use crate::knowledge::{self, Board, Format, Setting, Source};
+use crate::knowledge::{Board, Format, Setting, Source};
+use crate::{catalog, firmware};
 
 #[derive(Clone, Copy)]
 enum Value {
@@ -12,19 +14,75 @@ enum Value {
     Unknown,
 }
 
-#[derive(Clone, Copy, PartialEq, PartialOrd)]
-enum Access {
-    Open,
-    Unknown,
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum Status {
+    Visible,
+    #[serde(rename = "greyed out")]
     Greyed,
+    #[serde(rename = "visibility unknown")]
+    Unknown,
+    #[serde(rename = "menu restricted")]
     Restricted,
     Hidden,
 }
 
-struct Entry {
-    path: String,
-    value: String,
-    access: Access,
+use Status::*;
+
+#[derive(Serialize)]
+struct Readout<'a> {
+    vendor: String,
+    board: String,
+    bios_version: String,
+    boot_order: Vec<FlowMap<BootEntry>>,
+    #[serde(flatten)]
+    data: Data<'a>,
+}
+
+#[derive(Serialize)]
+struct BootEntry {
+    id: String,
+    description: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(tag = "readout", rename_all = "lowercase")]
+enum Data<'a> {
+    Interpreted {
+        status_counts: BTreeMap<Status, usize>,
+        settings: Vec<FlowMap<Row<'a>>>,
+    },
+    Uninterpreted {
+        note: &'static str,
+        variables: Vec<Variable>,
+    },
+}
+
+#[derive(Serialize)]
+struct Variable {
+    name: String,
+    guid: String,
+    size_bytes: usize,
+    bytes: BTreeMap<String, String>,
+}
+
+#[derive(Serialize)]
+struct Row<'a> {
+    setting: &'a str,
+    displayed_value: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    effective_value: Option<&'a str>,
+    status: Status,
+    menu: &'a str,
+    id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    stored_value: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    possible_values: Vec<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    note: Option<&'static str>,
+    #[serde(skip_serializing_if = "<[String]>::is_empty")]
+    other_paths: &'a [String],
 }
 
 /// The bytes of each knowledge variable. None when the variable is absent or its layout differs.
@@ -73,7 +131,7 @@ impl Values {
         }
     }
 
-    fn access(&self, s: &Setting) -> Access {
+    fn status(&self, s: &Setting) -> Status {
         let any = |exprs: &[String]| {
             let results: Vec<_> = exprs.iter().map(|e| self.eval(e)).collect();
             if results.contains(&Some(true)) {
@@ -94,15 +152,15 @@ impl Values {
         };
         let (hide, grey) = (any(&s.hide), any(&s.grey));
         if hide == Some(true) {
-            Access::Hidden
+            Hidden
         } else if route == Some(true) {
-            Access::Restricted
+            Restricted
         } else if grey == Some(true) {
-            Access::Greyed
+            Greyed
         } else if hide.is_none() || grey.is_none() || route.is_none() {
-            Access::Unknown
+            Unknown
         } else {
-            Access::Open
+            Visible
         }
     }
 }
@@ -143,24 +201,35 @@ fn binary(op: &str, left: Value, right: Value) -> Option<Value> {
     }))
 }
 
-fn display(s: &Setting, raw: u64) -> String {
+fn hex(code: u64, width: usize) -> String {
+    format!("0x{code:0digits$X}", digits = width * 2)
+}
+
+/// The displayed value, or a note with the matching labels when there is none.
+fn display(s: &Setting, raw: u64) -> Result<String, (&'static str, Vec<&str>)> {
     if let Some((_, label)) = s.specials.iter().find(|(code, _)| *code == raw) {
-        return label.clone();
+        return Ok(label.clone());
     }
-    match &s.format {
+    Ok(match &s.format {
         Format::Options(options) => {
-            let labels: Vec<&str> = options
+            let labels: Vec<_> = options
                 .iter()
                 .filter(|(code, _)| *code == raw)
-                .map(|(_, l)| l.as_str())
+                .map(|(_, label)| label.as_str())
                 .collect();
-            if labels.is_empty() {
-                format!("Unknown code {raw}")
-            } else {
-                labels.join(" | ")
+            match labels.as_slice() {
+                [label] => label.to_string(),
+                [] => return Err(("The knowledge has no label for the stored value.", labels)),
+                _ => return Err(("The stored value has more than one label.", labels)),
             }
         }
-        Format::Hex => format!("0x{raw:0width$X}", width = s.width * 2),
+        Format::Calculated => {
+            return Err((
+                "The setup menu calculates the value that it shows.",
+                Vec::new(),
+            ));
+        }
+        Format::Hex => hex(raw, s.width),
         Format::Number {
             factor,
             base,
@@ -179,22 +248,21 @@ fn display(s: &Setting, raw: u64) -> String {
             let space = if unit.is_empty() { "" } else { " " };
             format!("{prefix}{text}{space}{unit}")
         }
-    }
+    })
 }
 
-fn interpreted(board: &Board) -> (Vec<Entry>, Vec<String>) {
-    let mut notes = Vec::new();
+fn read_values(board: &Board) -> Values {
     let mut values = HashMap::new();
     for v in &board.variables {
         let bytes = match &v.source {
             Source::Efivarfs(name, guid, size) => match firmware::variable(name, guid) {
                 Some(data) if data.len() == *size => Some(data),
                 Some(data) => {
-                    notes.push(format!(
+                    eprintln!(
                         "{name} has {} bytes, but the knowledge is for {size} bytes. \
                          uefictl does not interpret the settings in {name}.",
                         data.len()
-                    ));
+                    );
                     None
                 }
                 None => None,
@@ -204,106 +272,112 @@ fn interpreted(board: &Board) -> (Vec<Entry>, Vec<String>) {
         };
         values.insert(v.key.clone(), bytes);
     }
-    let values = Values(values);
-    let entries = board
-        .settings
-        .iter()
-        .filter_map(|s| {
-            let raw = values.field(&s.variable, s.offset, s.width)?;
-            Some(Entry {
-                path: s.paths[0].clone(),
-                value: display(s, raw),
-                access: values.access(s),
-            })
+    Values(values)
+}
+
+pub fn show() {
+    if !firmware::uefi() {
+        eprintln!("Start Linux in UEFI mode to read firmware settings.");
+        std::process::exit(1);
+    }
+    let id = firmware::identity();
+    let board = catalog::find(&id.vendor, &id.board, &id.bios);
+    let boot_order = firmware::boot_order()
+        .into_iter()
+        .map(|(id, description)| FlowMap(BootEntry { id, description }))
+        .collect();
+    let readout = Readout {
+        vendor: id.vendor,
+        board: id.board,
+        bios_version: id.bios,
+        boot_order,
+        data: match board.as_ref() {
+            Some(board) => interpreted(board),
+            None => uninterpreted(),
+        },
+    };
+    let options = ser_options! { prefer_block_scalars: false };
+    if let Err(error) = to_io_writer_with_options(&mut std::io::stdout().lock(), &readout, options)
+    {
+        eprintln!("Cannot write the readout: {error}");
+        std::process::exit(1);
+    }
+}
+
+fn interpreted(board: &Board) -> Data<'_> {
+    let values = read_values(board);
+    let mut instances = HashMap::new();
+    let mut settings = Vec::with_capacity(board.settings.len());
+    let mut status_counts =
+        BTreeMap::from([Visible, Greyed, Unknown, Restricted, Hidden].map(|status| (status, 0)));
+    for s in &board.settings {
+        let key = (&s.variable, s.offset, s.width);
+        let instance = instances.entry(key).or_insert(0usize);
+        *instance += 1;
+        let status = values.status(s);
+        *status_counts.entry(status).or_default() += 1;
+        let path = &s.paths[0];
+        let (menu, setting) = path.rsplit_once(" > ").unwrap_or(("Setup", path));
+        let raw = values.field(&s.variable, s.offset, s.width);
+        let (value, note, possible_values) = match raw.map(|code| display(s, code)) {
+            Some(Ok(value)) => (Some(value), None, Vec::new()),
+            Some(Err((note, labels))) => (None, Some(note), labels),
+            None => (None, Some("The stored value is unavailable."), Vec::new()),
+        };
+        let effective = s
+            .effective
+            .iter()
+            .find(|(e, _)| values.eval(e) == Some(true));
+        settings.push(FlowMap(Row {
+            setting,
+            stored_value: raw
+                .filter(|_| value.is_none())
+                .map(|code| hex(code, s.width)),
+            displayed_value: value,
+            effective_value: effective.map(|(_, label)| label.as_str()),
+            possible_values,
+            note,
+            status,
+            menu,
+            id: format!("{}:{}:{}:{instance}", s.variable, s.offset, s.width),
+            other_paths: &s.paths[1..],
+        }));
+    }
+    settings.sort_by(|FlowMap(a), FlowMap(b)| {
+        let key = |row: &Row| (row.status, row.menu.starts_with("Firmware forms > "));
+        key(a)
+            .cmp(&key(b))
+            .then_with(|| a.menu.cmp(b.menu))
+            .then_with(|| a.setting.cmp(b.setting))
+    });
+    Data::Interpreted {
+        status_counts,
+        settings,
+    }
+}
+
+fn uninterpreted() -> Data<'static> {
+    let variables = firmware::variables_named(&catalog::setup_variable_names())
+        .into_iter()
+        .map(|(name, guid, data)| {
+            let bytes = data
+                .chunks(16)
+                .enumerate()
+                .map(|(i, row)| {
+                    let hex: Vec<_> = row.iter().map(|byte| format!("{byte:02x}")).collect();
+                    (format!("0x{:04x}", i * 16), hex.join(" "))
+                })
+                .collect();
+            Variable {
+                name,
+                guid,
+                size_bytes: data.len(),
+                bytes,
+            }
         })
         .collect();
-    (entries, notes)
-}
-
-fn general() -> Vec<Entry> {
-    firmware::boot_order()
-        .into_iter()
-        .enumerate()
-        .map(|(i, d)| Entry {
-            path: format!("Boot > Boot Option #{}", i + 1),
-            value: d,
-            access: Access::Open,
-        })
-        .collect()
-}
-
-pub fn show(all: bool, search: Option<&str>) {
-    let id: Identity = firmware::identity();
-    if !firmware::uefi() {
-        println!(
-            "This computer did not start in UEFI mode. uefictl cannot read legacy BIOS settings yet."
-        );
-        return;
-    }
-    let Some(board) = knowledge::find(&id.vendor, &id.board, &id.bios) else {
-        return uninterpreted(&id);
-    };
-    let (mut entries, notes) = interpreted(&board);
-    entries.extend(general());
-    entries.sort_by(|a, b| a.path.cmp(&b.path));
-    let needle = search.map(str::to_lowercase);
-    entries.retain(|e| {
-        (all || e.access < Access::Restricted)
-            && needle
-                .as_ref()
-                .is_none_or(|n| format!("{} {}", e.path, e.value).to_lowercase().contains(n))
-    });
-    println!("{} {} · BIOS {}", board.vendor, board.name, board.bios);
-    for note in notes {
-        println!("Note: {note}");
-    }
-    let split = |e: &Entry| {
-        e.path
-            .split_once(" > ")
-            .map_or((e.path.clone(), String::new()), |(h, r)| {
-                (h.into(), r.into())
-            })
-    };
-    for group in entries.chunk_by(|a, b| split(a).0 == split(b).0) {
-        let width = group
-            .iter()
-            .map(|e| split(e).1.chars().count())
-            .max()
-            .unwrap_or(0)
-            .min(64);
-        println!("\n{}", split(&group[0]).0);
-        for e in group {
-            print_entry(e, &split(e).1, width);
-        }
-    }
-}
-
-fn print_entry(e: &Entry, rest: &str, width: usize) {
-    let state = match e.access {
-        Access::Open => "",
-        Access::Unknown => "  (visibility unknown)",
-        Access::Greyed => "  (greyed out)",
-        Access::Restricted => "  (menu restricted)",
-        Access::Hidden => "  (hidden)",
-    };
-    println!("  {rest:<width$}  {}{state}", e.value);
-}
-
-fn uninterpreted(id: &Identity) {
-    println!("{} {} · BIOS {}", id.vendor, id.board, id.bios);
-    println!("uefictl has no knowledge for this board and BIOS version.");
-    println!("This is the uninterpreted readout: the stored values of the setup variables.");
-    println!("Run \"uefictl contribute\" to add knowledge for this board.");
-    let names = knowledge::setup_variable_names();
-    let found = firmware::variables_named(&names);
-    if found.is_empty() {
-        println!("\nuefictl found no known setup variables in efivarfs.");
-    }
-    for (name, guid, data) in found {
-        println!("\n{name}-{guid}  {} bytes", data.len());
-        for (i, row) in data.chunks(16).enumerate() {
-            let bytes: Vec<String> = row.iter().map(|b| format!("{b:02x}")).collect();
-            println!("  {:04x}  {}", i * 16, bytes.join(" "));
-        }
+    Data::Uninterpreted {
+        note: "No knowledge for this board and BIOS version. Run uefictl contribute to add it.",
+        variables,
     }
 }

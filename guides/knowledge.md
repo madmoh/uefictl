@@ -25,8 +25,10 @@ A `setting` line starts a setting. The lines after it until the next `setting` l
 | `type` | `option` | The displayed value comes from the `option` lines. |
 | `type` | `hex` | The displayed value is the hexadecimal stored value. |
 | `type` | `number`, factor, base, decimals, prefix, unit | Displayed value = base + factor × stored value. Decimals `-1` removes trailing zeros. |
+| `type` | `calculated` | The setup menu shows a calculated value. The stored value has no meaning. |
 | `option` | code, label | The label for one stored value, as the setup menu shows it. |
 | `special` | code, label | A label for one stored value that replaces the `type` rule, for example `65535 Auto`. |
+| `effective` | condition, label | If the condition is true, the firmware applies this effective value. The first true condition gives the value. Add it only when evidence shows the value for that condition. |
 | `hide` | condition | If the condition is true, the setup menu hides the setting. |
 | `grey` | condition | If the condition is true, the setup menu greys out the setting. |
 | `route` | condition | One menu route to the setting. If the condition is true, the route is closed. If all routes are closed, the menu is restricted. Write `false` for an open route. |

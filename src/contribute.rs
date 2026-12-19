@@ -1,6 +1,8 @@
-use crate::{firmware, knowledge};
+use crate::{catalog, firmware};
 use std::{
-    env, fs,
+    env,
+    ffi::CString,
+    fs,
     io::{self, IsTerminal, Write},
     os::unix::fs::{DirBuilderExt, PermissionsExt},
     path::{Path, PathBuf},
@@ -40,8 +42,9 @@ fn executable(name: &str) -> Option<PathBuf> {
     env::split_paths(&env::var_os("PATH")?)
         .map(|dir| dir.join(name))
         .find(|path| {
-            path.metadata()
-                .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+            let c_path = CString::new(path.as_os_str().as_encoded_bytes()).unwrap();
+            // SAFETY: The path is NUL-terminated and lives through the call.
+            path.is_file() && unsafe { libc::access(c_path.as_ptr(), libc::X_OK) == 0 }
         })
         .and_then(|path| std::path::absolute(path).ok())
 }
@@ -72,14 +75,14 @@ pub fn run(requested: Option<&str>) {
                 eprintln!("Unknown coding agent {name}. See uefictl contribute --help.");
                 process::exit(2);
             }
-            Some(name) => eprintln!("Install {name} and add it to PATH."),
-            None => eprintln!("Install a supported coding agent and add it to PATH."),
+            Some(name) => eprintln!("Cannot execute {name} from PATH."),
+            None => eprintln!("Cannot execute a supported coding agent from PATH."),
         }
         process::exit(1);
     }
 
     let id = firmware::identity();
-    let known = knowledge::find(&id.vendor, &id.board, &id.bios).is_some();
+    let known = catalog::find(&id.vendor, &id.board, &id.bios).is_some();
     let [vendor, board, bios] = [id.vendor.as_str(), &id.board, &id.bios].map(label);
     let dir = workspace([vendor, board, bios]).unwrap_or_else(|error| {
         eprintln!("Cannot prepare the contribution workspace: {error}");
@@ -188,13 +191,14 @@ fn label(value: &str) -> &str {
 }
 
 fn workspace(identity: [&str; 3]) -> io::Result<PathBuf> {
-    let absolute = |key| {
-        env::var_os(key)
-            .map(PathBuf::from)
-            .filter(|p| p.is_absolute())
-    };
-    let data = absolute("XDG_DATA_HOME")
-        .or_else(|| absolute("HOME").map(|home| home.join(".local/share")))
+    let data = env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .or_else(|| {
+            env::home_dir()
+                .filter(|home| home.is_absolute())
+                .map(|home| home.join(".local/share"))
+        })
         .ok_or_else(|| io::Error::other("Set HOME or XDG_DATA_HOME."))?;
     // Escape separators and special path components in firmware-supplied names.
     let mut workspace = data.join("uefictl");

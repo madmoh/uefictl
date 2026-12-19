@@ -35,7 +35,7 @@ Exclude secrets and personal data. Give the user the exact command to resume wit
 2. Run `cargo run --release` and keep the output. It shows the interpreted readout or the uninterpreted readout for this computer.
 3. Check the current knowledge and coverage. For an existing board identity, identify corrections or additional live checks. For a new BIOS version, verify its layout independently. Change the tier only when the evidence meets the requirements in `knowledge/coverage.md`. Collect evidence with `guides/evidence.md`. Record the source of each fact.
 4. Write the knowledge file in `knowledge/<vendor>/` as `guides/knowledge.md` describes. Do not change the code in `src/` for a new board. If the knowledge format cannot express a fact, record the limitation. Continue with facts that the format supports. If the limitation blocks all useful changes, save progress and explain what is missing.
-5. Run `cargo run --release` again. Compare each visible setting with the setup menu evidence. Correct the knowledge until each displayed value agrees with the setup menu.
+5. Run `cargo run --release` again. Compare each visible setting with the setup menu evidence. Correct the knowledge until each displayed value agrees with the setup menu. If the setup menu shows a calculated value next to a setting, and the stored values of other settings decide it, add an `effective` line. If the setup menu always greys out a setting and shows a calculated value, use `type calculated`.
 6. If a fact has no evidence, do not guess. Leave the setting without a label and tell the user.
 7. Update `knowledge/coverage.md`: the BIOS version row, its tier and a live check row for this computer.
 

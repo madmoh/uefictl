@@ -1,3 +1,4 @@
+mod catalog;
 mod contribute;
 mod firmware;
 mod knowledge;
@@ -10,24 +11,20 @@ const HELP: &str = concat!(
     "
 
 Usage:
-  uefictl [--all] [SEARCH]       Show the settings. SEARCH shows only matching settings.
+  uefictl                        Show the readout as YAML.
   uefictl contribute [AGENT]     Start your coding agent to add knowledge for this board.
 
 Options:
-  --all        Also show hidden settings and settings in restricted menus.
-  -h, --help   Show this help.
+  -h, --help     Show this help.
   -V, --version  Show the version."
 );
-
-unsafe extern "C" {
-    fn signal(signum: i32, handler: usize) -> usize;
-}
 
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
     // Use default SIGPIPE for readout pipelines. Agents can close stdin early.
     if args.first().is_none_or(|arg| arg != "contribute") {
-        unsafe { signal(13, 0) };
+        // SAFETY: SIG_DFL restores the system handler without a Rust callback.
+        unsafe { libc::signal(libc::SIGPIPE, libc::SIG_DFL) };
     }
     match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         ["-h" | "--help"] => {
@@ -45,10 +42,7 @@ fn main() {
             eprintln!("Unexpected argument {extra}. Usage: uefictl contribute [AGENT]");
             std::process::exit(2);
         }
-        ["--all"] => readout::show(true, None),
-        ["--all", search] => readout::show(true, Some(search)),
-        [] => readout::show(false, None),
-        [search] if !search.starts_with('-') => readout::show(false, Some(search)),
+        [] => readout::show(),
         _ => {
             eprintln!("{HELP}");
             std::process::exit(2);

@@ -7,9 +7,11 @@ setup menu,"The screens that the firmware shows before the operating system star
 setting,"An item in the setup menu that controls firmware behavior, such as the boot order.",BIOS setting,option; knob; variable; question
 setting value,"A choice for a setting, such as a boot device or a voltage.",,option
 UEFI variable,"A named block of data that the firmware stores. One UEFI variable can hold the stored values for many settings.",EFI variable; NVRAM variable,CMOS; registry; setting
-stored value,"The bytes that a UEFI variable holds for one setting.",raw value,current value; setting value
+stored value,"The bytes that a UEFI variable holds for one setting. uefictl shows them as a hexadecimal number when it has no displayed value.",raw value,current value; setting value
 displayed value,"The text that the setup menu shows for a stored value. Use the exact label from the setup menu.",,current value; decoded value
-effective value,"The value that the hardware uses, for example the CPU core voltage that a sensor measures.",measured value,current value; actual setting
+calculated value,"A value that the setup menu calculates each time it shows a menu page, for example the host clock next to CPU Clock Control. The firmware does not keep it as a stored value. uefictl cannot show it.",,current value; stored value
+effective value,"The value that the firmware applies for a setting after automatic selection, profiles and the conditions of other settings, for example +0.00000V for a greyed-out voltage offset. The setup menu can show it as a calculated value. uefictl shows it only when the knowledge gives it for the stored values.",applied value,current value; measured value; actual setting
+measured value,"A value that the operating system or a sensor reads while the computer runs, for example the CPU core voltage. uefictl does not show measured values.",sensor reading,current value; effective value
 efivarfs,"The Linux file system at /sys/firmware/efi/efivars that shows the UEFI variables. uefictl reads stored values from it.",,EFI store dump
 interpreted readout,"The output of uefictl for a supported board: settings with their names, displayed values, menu locations and visibility.",,decoded dump
 uninterpreted readout,"The output of uefictl for a board without knowledge: the stored values of the setup-related UEFI variables, shown as bytes with their offsets.",raw readout,dump; full dump; EFI store dump
@@ -22,6 +24,8 @@ encoding,"The rule that maps a stored value to a displayed value.",value encodin
 variable layout,"The positions and sizes of the settings in one UEFI variable. Some firmware has more than one layout for the same UEFI variable, and uefictl must select the correct one.",layout,schema; version
 visible,"A setting that the setup menu shows and lets the user change.",,enabled; active
 greyed out,"A setting that the setup menu shows but does not let the user change.",read-only (in the setup menu),disabled; inactive
+menu restricted,"All routes to the menu for this setting are closed.",,
+visibility unknown,"The available data cannot determine whether the setup menu shows this setting or permits changes.",,
 hidden,"A setting that has a stored value but that the setup menu does not show.",,disabled; removed
 automatic selection,"A setting value that lets the firmware select the effective value. The setup menu label depends on the firmware.",,default value
 default value,"The setting value that the firmware restores when the user loads the defaults. A default value can specify automatic selection.",,
