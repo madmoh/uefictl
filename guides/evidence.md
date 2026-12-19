@@ -27,13 +27,15 @@ The menu database in memory also contains text that the firmware writes while it
 
 This reads firmware memory through `/dev/mem`. Kernel lockdown blocks it. Ask the user before you run it.
 
-## Setup menu photos or video (user step)
+## Setup menu photos or video
 
-Ask the user to record the setup menu pages with a phone. Each page must be readable. Compare each displayed value with the interpreted readout. This is the only evidence that shows what the setup menu really shows.
+Check existing photos and recordings first. Identify the pages that you still need. With user approval, use an available live video feed or capture device. Get separate approval before you record, restart the computer or use remote keyboard and mouse controls. Use the controls only to view the approved pages. Leave all setting values unchanged. Exit without saving changes. Stop capture and release control when you finish.
+
+If you cannot see the setup menu, ask the user for readable photos or a video of the missing pages. Check that each value is readable. Compare each displayed value with the interpreted readout.
 
 ## Preboot collector (optional)
 
-Some condition inputs exist only before the operating system starts (for example `SystemAccess`). An EFI program that runs from a USB drive can read them. With Secure Boot on, the user must sign it with their own keys. Put the values in the knowledge as `fixed` lines and record the source in a comment.
+Some condition inputs exist only before the operating system starts (for example `SystemAccess`). If you need these inputs, prepare a preboot collector that reads only the required values. Explain what it reads and where it saves the results. Ask for approval before you prepare a USB drive or restart the computer. Guide the user through physical steps. Check the results after the restart. With Secure Boot on, the user must sign it with their own keys. Put the values in the knowledge as `fixed` lines and record the source in a comment.
 
 ## Sensors (optional)
 
