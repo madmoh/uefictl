@@ -158,9 +158,6 @@ fn finish(mut child: process::Child, name: &str, prompt: &str) {
 
 fn failed(name: &str, code: i32) -> ! {
     eprintln!("Retry with uefictl contribute {name} after you resolve the error.");
-    if let Some((other, _, _)) = installed(None).find(|(agent, _, _)| *agent != name) {
-        eprintln!("To use another agent, run uefictl contribute {other}.");
-    }
     process::exit(code);
 }
 
