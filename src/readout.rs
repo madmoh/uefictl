@@ -252,23 +252,52 @@ fn display(s: &Setting, raw: u64) -> Result<String, (&'static str, Vec<&str>)> {
 }
 
 fn read_values(board: &Board) -> Values {
+    let wanted: Vec<_> = board
+        .variables
+        .iter()
+        .filter_map(|v| match &v.source {
+            Source::Nvram(name, guid, _) => Some((name.clone(), guid.clone())),
+            _ => None,
+        })
+        .collect();
+    let nvram = (!wanted.is_empty())
+        .then(|| firmware::nvram(&wanted))
+        .and_then(|store| store.map_err(|error| eprintln!("{error}")).ok());
     let mut values = HashMap::new();
     for v in &board.variables {
-        let bytes = match &v.source {
-            Source::Efivarfs(name, guid, size) => match firmware::variable(name, guid) {
-                Some(data) if data.len() == *size => Some(data),
-                Some(data) => {
+        let (name, data, size) = match &v.source {
+            Source::Efivarfs(name, guid, size) => (name, firmware::variable(name, guid), size),
+            Source::Nvram(name, guid, size) => {
+                let data = nvram
+                    .as_ref()
+                    .and_then(|store| store.get(&(name.clone(), guid.clone())));
+                if data.is_some_and(Option::is_none) {
                     eprintln!(
-                        "{name} has {} bytes, but the knowledge is for {size} bytes. \
-                         uefictl does not interpret the settings in {name}.",
-                        data.len()
+                        "The NVRAM store has no single valid copy of {name}. uefictl does not interpret it."
                     );
-                    None
                 }
-                None => None,
-            },
-            Source::Fixed(data) => Some(data.clone()),
-            Source::Absent => None,
+                (name, data.cloned().flatten(), size)
+            }
+            Source::Fixed(data) => {
+                values.insert(v.key.clone(), Some(data.clone()));
+                continue;
+            }
+            Source::Absent => {
+                values.insert(v.key.clone(), None);
+                continue;
+            }
+        };
+        let bytes = match data {
+            Some(data) if data.len() == *size => Some(data),
+            Some(data) => {
+                eprintln!(
+                    "{name} has {} bytes, but the knowledge is for {size} bytes. \
+                     uefictl does not interpret the settings in {name}.",
+                    data.len()
+                );
+                None
+            }
+            None => None,
         };
         values.insert(v.key.clone(), bytes);
     }

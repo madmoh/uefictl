@@ -17,7 +17,9 @@ pub struct Variable {
 pub enum Source {
     /// A UEFI variable in efivarfs: name, GUID and the size of the known variable layout.
     Efivarfs(String, String, usize),
-    /// Bytes that are not available after the operating system starts, taken from evidence.
+    /// A UEFI variable in the NVRAM area of the BIOS flash chip: name, GUID and layout size.
+    Nvram(String, String, usize),
+    /// A condition input from evidence that is the same on each identical computer, whatever its settings.
     Fixed(Vec<u8>),
     /// Not available. Conditions that use it stay unknown.
     Absent,
@@ -74,6 +76,10 @@ pub fn parse(text: &str) -> Board {
             ("variable", _) => board.variables.push(Variable {
                 key: f[1].into(),
                 source: Source::Efivarfs(f[2].into(), f[3].into(), f[4].parse().unwrap()),
+            }),
+            ("nvram", _) => board.variables.push(Variable {
+                key: f[1].into(),
+                source: Source::Nvram(f[2].into(), f[3].into(), f[4].parse().unwrap()),
             }),
             ("fixed", _) => board.variables.push(Variable {
                 key: f[1].into(),

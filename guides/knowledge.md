@@ -10,7 +10,8 @@ Each line has fields that tabs separate. Lines that start with `#` are comments.
 |---|---|---|
 | `board` | vendor, board, BIOS version | The board identity. The values must be the same as `board_vendor`, `board_name` and `bios_version` in `/sys/class/dmi/id`. |
 | `variable` | key, name, GUID, size | A UEFI variable in efivarfs. The key is the name, or `name@<first 8 GUID digits>` if two variables have the same name. uefictl does not interpret settings in a variable that has a different size. |
-| `fixed` | key, hex bytes | A variable that is not in efivarfs. The bytes come from evidence, for example the preboot collector. |
+| `nvram` | key, name, GUID, size | A UEFI variable in the NVRAM area of the flash chip. Use it only when efivarfs does not show the variable. uefictl reads the AMI NVAR store in use from the read-only MTD device `BIOS` and needs root for it. |
+| `fixed` | key, hex bytes | A condition input that is not in efivarfs or the NVRAM store, for example `SystemAccess`. The bytes come from evidence, for example the preboot collector. Use it only if the value is the same on each identical computer, whatever its settings are, for example a hardware capability. Never use it for the stored value of a setting. |
 | `absent` | key | A variable that is not available. Conditions that use it are unknown. |
 | `setupvar` | name | Only in `knowledge/uefi/`. A variable name that the uninterpreted readout shows. |
 
