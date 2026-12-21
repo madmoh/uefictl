@@ -1,0 +1,310 @@
+# E16S1IMS.109 English Setup forms and setup menu video.
+# Linux exposed Timeout, MSIHiddenFun, MsiDCVarData and SetupCpuFeatures in efivarfs.
+# Setup, UsbSupport and SecureBootSetup are only in the NVRAM area of the flash chip.
+# The flash chip has two NVRAM volumes. The NVAR file in one of them is marked deleted.
+# The other one holds the store in use. A test in the setup menu changed Win/Fn Key Swap
+# and Device reset time-out, and then restored them. The stored values followed each change.
+board	Micro-Star International Co., Ltd.	MS-16S1	E16S1IMS.109
+variable	Timeout	Timeout	8be4df61-93ca-11d2-aa0d-00e098032b8c	2
+variable	MSIHiddenFun	MSIHiddenFun	2a28a81a-dcbf-42f2-8366-b92fa64fe7f7	1
+variable	MsiDCVarData	MsiDCVarData	dd96baaf-145e-4f56-b1cf-193256298e99	20
+variable	SetupCpuFeatures	SetupCpuFeatures	ec87d643-eba4-4bb5-a1e5-3f3e36b20da9	48
+# The firmware image gives the GUIDs and sizes below.
+nvram	Setup	Setup	ec87d643-eba4-4bb5-a1e5-3f3e36b20da9	4902
+nvram	UsbSupport	UsbSupport	ec87d643-eba4-4bb5-a1e5-3f3e36b20da9	33
+nvram	SecureBootSetup	SecureBootSetup	7b59104a-c00d-4158-87ff-f04d6396a915	7
+
+# Condition inputs from the preboot collector on the PS63 Modern 8RD. The firmware
+# makes them at each start from the hardware and the access level, not from settings.
+# They are the same on each PS63 Modern 8RD with administrator access or no password.
+# SystemAccess 0 is administrator access. UsbControllerNum gives two xHCI controllers.
+# NBPlatformData byte 7 is the VT-d capability of the CPU (IFR question 0xDF3).
+# If it is 0, the setup menu shows VT-d as N/A. The collector read only byte 7.
+# Bytes 0 to 6 are unknown, and no condition uses them.
+fixed	SystemAccess	00
+fixed	UsbControllerNum	00000002
+fixed	NBPlatformData	0000000000000001
+
+# IFR question 0xCBB. SuppressIf compares question 0xCF3 with 1.
+setting	Timeout	0	2
+path	Boot > Setup Prompt Timeout
+type	number	1	0	-1		
+hide	@MSIHiddenFun:0:1 1 eq
+
+# IFR question 0x9
+setting	Setup	4799	1
+path	Main > SYSTEM LANGUAGE
+type	option
+option	0	English
+option	1	简体中文
+option	2	繁體中文
+grey	@SystemAccess:0:1 1 eq
+
+# IFR question 0xC
+setting	Setup	2936	1
+path	Advanced > SATA Mode Selection
+type	option
+option	0	AHCI
+option	1	RAID
+grey	@SystemAccess:0:1 1 eq
+
+# IFR question 0xD
+setting	Setup	1724	1
+path	Advanced > Intel(R) SpeedStep(tm)
+type	option
+option	0	Disabled
+option	1	Enabled
+grey	@SystemAccess:0:1 1 eq
+
+# IFR question 0xE
+setting	Setup	4803	1
+path	Advanced > ERP lot 3 support
+type	option
+option	0	Disabled
+option	1	Enabled
+grey	@SystemAccess:0:1 1 eq
+
+# IFR question 0xF
+setting	Setup	4804	1
+path	Advanced > Win/Fn Key Swap
+type	option
+option	0	Disabled
+option	1	Enabled
+hide	@MsiDCVarData:1:1 1 eq
+
+# IFR question 0x10
+setting	Setup	4805	1
+path	Advanced > BACKSLASH/ALT Key Swap
+type	option
+option	0	Disabled
+option	1	Enabled
+grey	@SystemAccess:0:1 1 eq
+
+# IFR question 0x11
+setting	Setup	1895	1
+path	Advanced > Intel Virtualization Technology
+type	option
+option	0	Disabled
+option	1	Enabled
+hide	@SetupCpuFeatures:6:1 0 eq @Setup:1903:1 1 eq or
+grey	@SystemAccess:0:1 1 eq
+
+# IFR question 0x12
+setting	Setup	2584	1
+path	Advanced > VT-d
+type	option
+option	0	Disabled
+option	1	Enabled
+hide	@NBPlatformData:7:1 0 eq
+grey	@SystemAccess:0:1 1 eq
+
+# IFR question 0x13
+setting	Setup	1720	1
+path	Advanced > Hyper-Threading
+type	option
+option	0	Disabled
+option	1	Enabled
+hide	@SetupCpuFeatures:4:1 0 eq
+grey	@SystemAccess:0:1 1 eq @Setup:1903:1 1 eq or
+
+# IFR question 0x14
+setting	Setup	1730	1
+path	Advanced > CPU C states
+type	option
+option	0	Disabled
+option	1	Enabled
+grey	@SystemAccess:0:1 1 eq
+
+# IFR question 0x27CB
+setting	Setup	4801	1
+path	Advanced > QC Switch Function
+type	option
+option	0	Bypass Mode
+option	1	QC Charging Mode
+hide	@MsiDCVarData:1:1 1 eq
+
+# IFR question 0x15
+setting	Setup	4807	1
+path	Advanced > Allow BIOS Downgrade
+type	option
+option	0	Disabled
+option	1	Enabled
+grey	@SystemAccess:0:1 1 eq
+
+# IFR question 0xC22
+setting	Setup	4809	1
+path	Advanced > Intel(R) Bios Guard Technology > Intel Bios Guard Support
+type	option
+option	0	Disabled
+option	1	Enabled
+grey	@SystemAccess:0:1 1 eq
+
+# IFR question 0xC28
+setting	UsbSupport	1	1
+path	Advanced > USB Configuration > Legacy USB Support
+type	option
+option	0	Enabled
+option	1	Disabled
+option	2	Auto
+hide	@UsbSupport:0:1 0 eq
+grey	@SystemAccess:0:1 1 eq
+
+# IFR question 0xC2B
+setting	UsbSupport	27	1
+path	Advanced > USB Configuration > XHCI Hand-off
+type	option
+option	1	Enabled
+option	0	Disabled
+hide	@UsbSupport:0:1 0 eq @UsbControllerNum:3:1 0 eq or
+grey	@SystemAccess:0:1 1 eq
+
+# IFR question 0xCBC
+setting	Setup	0	1
+path	Boot > Bootup NumLock State
+type	option
+option	1	On
+option	0	Off
+
+# IFR question 0xCBF
+setting	Setup	4632	1
+path	Boot > Fast Boot
+type	option
+option	0	Disabled
+option	1	Enabled
+grey	@SystemAccess:0:1 1 eq
+
+# IFR question 0x27CC
+setting	Setup	4802	1
+path	Boot > Boot mode select
+type	option
+option	2	UEFI with CSM
+option	1	LEGACY
+option	0	UEFI
+grey	@SystemAccess:0:1 1 eq
+
+# IFR question 0xC2D
+setting	UsbSupport	31	1
+path	Advanced > USB Configuration > USB Mass Storage Driver Support
+type	option
+option	0	Disabled
+option	1	Enabled
+hide	@UsbSupport:0:1 0 eq
+grey	@SystemAccess:0:1 1 eq @UsbControllerNum:0:1 0 eq @UsbControllerNum:1:1 0 eq and @UsbControllerNum:2:1 0 eq and @UsbControllerNum:3:1 0 eq and or
+
+# IFR question 0xC2E
+setting	UsbSupport	9	1
+path	Advanced > USB Configuration > USB transfer time-out
+type	option
+option	1	1 sec
+option	5	5 sec
+option	10	10 sec
+option	20	20 sec
+hide	@UsbSupport:0:1 0 eq
+grey	@SystemAccess:0:1 1 eq @UsbControllerNum:0:1 0 eq @UsbControllerNum:1:1 0 eq and @UsbControllerNum:2:1 0 eq and @UsbControllerNum:3:1 0 eq and or
+
+# IFR question 0xC2F
+setting	UsbSupport	8	1
+path	Advanced > USB Configuration > Device reset time-out
+type	option
+option	0	10 sec
+option	1	20 sec
+option	2	30 sec
+option	3	40 sec
+hide	@UsbSupport:0:1 0 eq
+grey	@SystemAccess:0:1 1 eq @UsbControllerNum:0:1 0 eq @UsbControllerNum:1:1 0 eq and @UsbControllerNum:2:1 0 eq and @UsbControllerNum:3:1 0 eq and or
+
+# IFR question 0xC30
+setting	UsbSupport	28	1
+path	Advanced > USB Configuration > Device power-up delay
+type	option
+option	0	Auto
+option	1	Manual
+grey	@SystemAccess:0:1 1 eq @UsbControllerNum:0:1 0 eq @UsbControllerNum:1:1 0 eq and @UsbControllerNum:2:1 0 eq and @UsbControllerNum:3:1 0 eq and or
+
+# Boot priority categories, which Setup 4837 selects, and Security menu settings.
+# IFR question 0x1080
+setting	Setup	4870	2
+path	Boot > Boot Option #1
+type	option
+option	0	USB CD/DVD
+option	1	Hard Disk
+option	2	USB Hard Disk
+option	3	Disabled
+hide	@Setup:4837:1 0 eq @Setup:4837:1 2 ge @Setup:4837:1 5 le and or
+grey	@SystemAccess:0:1 1 eq
+
+# IFR question 0x1081
+setting	Setup	4872	2
+path	Boot > Boot Option #2
+type	option
+option	0	USB CD/DVD
+option	1	Hard Disk
+option	2	USB Hard Disk
+option	3	Disabled
+hide	@Setup:4837:1 0 eq @Setup:4837:1 2 ge @Setup:4837:1 5 le and or
+grey	@SystemAccess:0:1 1 eq
+
+# IFR question 0x1082
+setting	Setup	4874	2
+path	Boot > Boot Option #3
+type	option
+option	0	USB CD/DVD
+option	1	Hard Disk
+option	2	USB Hard Disk
+option	3	Disabled
+hide	@Setup:4837:1 0 eq @Setup:4837:1 2 ge @Setup:4837:1 5 le and or
+grey	@SystemAccess:0:1 1 eq
+
+# IFR question 0x27FA
+setting	SecureBootSetup	0	1
+path	Security > Secure Boot > Secure Boot Support
+type	option
+option	0	Disabled
+option	1	Enabled
+grey	@SystemAccess:0:1 1 eq
+route	@SystemAccess:0:1 1 eq @Setup:4802:1 1 eq or
+
+# IFR question 0x27FB
+setting	SecureBootSetup	1	1
+path	Security > Secure Boot > Secure Boot Mode
+type	option
+option	0	Standard
+option	1	Custom
+grey	@SystemAccess:0:1 1 eq
+route	@SystemAccess:0:1 1 eq @Setup:4802:1 1 eq or
+
+# IFR question 0xCD6
+setting	Setup	4644	1
+path	Security > Trusted Computing > Security Device Support
+type	option
+option	0	Disable
+option	1	Enable
+route	@Setup:4800:1 1 eq @MSIHiddenFun:0:1 1 eq and @Setup:4649:1 1 eq or @Setup:4647:1 0 eq or
+
+# IFR question 0xCD7
+setting	Setup	4644	1
+path	Security > Trusted Computing > Security Device Support
+type	option
+option	0	Disable
+option	1	Enable
+hide	@Setup:4645:1 0 eq
+grey	@SystemAccess:0:1 1 eq
+route	@Setup:4800:1 1 eq @MSIHiddenFun:0:1 1 eq and @Setup:4649:1 1 eq or @Setup:4651:1 1 eq @Setup:4647:1 1 eq or or @SystemAccess:0:1 1 eq or
+
+# IFR question 0xCDA
+setting	Setup	4644	1
+path	Security > Trusted Computing > Security Device Support
+type	option
+option	0	Disable
+option	1	Enable
+hide	@Setup:4646:1 0 eq
+grey	@SystemAccess:0:1 1 eq
+route	@Setup:4800:1 1 eq @MSIHiddenFun:0:1 1 eq and @Setup:4649:1 1 eq or @Setup:4651:1 1 eq @Setup:4647:1 1 eq or or @SystemAccess:0:1 1 eq or
+
+# IFR question 0xCDE
+setting	Setup	4644	1
+path	Security > Trusted Computing > Security Device Support
+type	option
+option	0	Disable
+option	1	Enable
+route	@Setup:4800:1 1 eq @MSIHiddenFun:0:1 1 eq and @Setup:4649:1 1 eq or @Setup:4651:1 0 eq @Setup:4647:1 1 eq or or @SystemAccess:0:1 1 eq or

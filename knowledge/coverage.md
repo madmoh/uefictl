@@ -36,3 +36,17 @@ SMBIOS board name: `X570 AORUS ULTRA`. Platform: AMD AM4, X570.
 | BIOS version | BIOS date | Tier | Knowledge | Live checks | Evidence |
 |---|---|---|---|---|---|
 | F39 | 2025-10-28 | Basic | | | firmware image |
+
+## Micro-Star International Co., Ltd.
+
+### MS-16S1
+
+SMBIOS board name: `MS-16S1`. Platform: PS63 Modern 8RD, Intel Core i7-8565U.
+
+| BIOS version | BIOS date | Tier | Knowledge | Live checks | Evidence |
+|---|---|---|---|---|---|
+| E16S1IMS.109 | 2019-07-26 | Live-tested | [ms-16s1-e16s1ims-109.txt](msi/ms-16s1-e16s1ims-109.txt) | A | firmware image; efivarfs; NVRAM store; setup menu video; preboot collector |
+
+| Live check | Date | Revision | CPU | Memory | Compared |
+|---|---|---|---|---|---|
+| A | 2026-12-21 | 1.0 | Intel Core i7-8565U | 2 × 8 GB SK Hynix HMA81GS6CJR8N-VK at 2400 MT/s | uefictl, run as root, read Setup, UsbSupport and SecureBootSetup from the NVRAM store. All 28 displayed values in the setup menu video agreed, on Main, Advanced, Intel(R) Bios Guard Technology, USB Configuration, Boot, Secure Boot and Trusted Computing. A change of Win/Fn Key Swap and Device reset time-out in the setup menu, and their restoration, appeared in the stored values. Setup Prompt Timeout was hidden. |
