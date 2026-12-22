@@ -75,15 +75,19 @@ pub fn boot_order() -> Vec<(String, Option<String>)> {
 
 /// EFI_LOAD_OPTION: attributes (4 bytes), path length (2 bytes), then a UCS-2 description.
 fn description(data: &[u8]) -> Option<String> {
+    data.get(6..).map(text)
+}
+
+/// Decode UCS-2 text that ends at the first zero character.
+pub fn text(data: &[u8]) -> String {
     let units: Vec<u16> = data
-        .get(6..)?
         .as_chunks::<2>()
         .0
         .iter()
         .map(|&c| u16::from_le_bytes(c))
         .take_while(|&u| u != 0)
         .collect();
-    String::from_utf16(&units).ok()
+    String::from_utf16_lossy(&units)
 }
 
 const MTD: &str = "/sys/class/mtd";
@@ -91,6 +95,8 @@ const MTD: &str = "/sys/class/mtd";
 const NVRAM_VOLUME: [u8; 16] = *b"\x78\xe5\x8c\x8c\x3d\x8a\x1c\x4f\x99\x35\x89\x61\x85\xc3\x2d\xd3";
 /// Name of the file that holds the NVAR records, cef5b9a3-476d-497f-9fdc-e98143e0422c.
 const NVAR_FILE: [u8; 16] = *b"\xa3\xb9\xf5\xce\x6d\x47\x7f\x49\x9f\xdc\xe9\x81\x43\xe0\x42\x2c";
+/// The variable that holds a nested store with the factory defaults, as (name, GUID).
+const DEFAULTS: (&str, &str) = ("StdDefaults", "4599d26f-1a11-49b8-b91f-858745cff824");
 const NO_LINK: usize = 0xff_ffff;
 
 /// The wanted UEFI variables in the NVRAM area of the BIOS flash chip, keyed by (name, GUID).
@@ -166,11 +172,21 @@ fn store(file: &File, size: u64, wanted: &[(String, String)]) -> Result<Nvram, S
             offset = (offset + length).next_multiple_of(8);
         }
     }
-    match &in_use[..] {
-        [data] => records(data, wanted),
-        [] => Err("The BIOS flash chip has no NVRAM store in use.".into()),
-        _ => Err("The BIOS flash chip has more than one NVRAM store in use.".into()),
+    let data = match &in_use[..] {
+        [data] => data,
+        [] => return Err("The BIOS flash chip has no NVRAM store in use.".into()),
+        _ => return Err("The BIOS flash chip has more than one NVRAM store in use.".into()),
+    };
+    let defaults = (DEFAULTS.0.to_owned(), DEFAULTS.1.to_owned());
+    let mut variables = records(data, &[wanted, std::slice::from_ref(&defaults)].concat())?;
+    // The store has no record for a variable that was never changed. The firmware then
+    // takes the variable from the defaults in the same store.
+    if let Some(Some(nested)) = variables.remove(&defaults) {
+        for (key, value) in records(&nested, wanted)? {
+            variables.entry(key).or_insert(value);
+        }
     }
+    Ok(variables)
 }
 
 /// Parse NVAR records. Each record has the signature NVAR, a 2-byte size, a 3-byte link to its

@@ -12,7 +12,7 @@ Read only the setup variables. Do not copy all variables.
 
 Some firmware sets no runtime access attribute on setup variables, for example `Setup` on AMI firmware. Linux then does not show them in efivarfs. On Intel computers, the `spi-intel` driver can show the BIOS region as an MTD device. Look for an MTD device with the name `BIOS` in `/sys/class/mtd` and its read-only device `/dev/mtd<N>ro`. Do not load the driver.
 
-The AMI NVRAM volumes hold an NVAR store. UEFITool documents the record format. The store in a firmware image holds defaults, not the stored values. A flash chip can have more than one NVRAM volume. Use only the volume whose NVAR file is not marked deleted. Add the variable to the knowledge as an `nvram` line and run uefictl as root.
+The AMI NVRAM volumes hold an NVAR store. UEFITool documents the record format. The store in a firmware image holds defaults, not the stored values. The store on the flash chip has no record for a variable that was never changed. The firmware and uefictl then use the `StdDefaults` record in the same store. A flash chip can have more than one NVRAM volume. Use only the volume whose NVAR file is not marked deleted. Add the variable to the knowledge as an `nvram` line and run uefictl as root.
 
 Ask the user before each root command. Read only the record headers and the selected variables. Do not save a firmware dump. Check that the readout follows a change: ask the user to change one setting in the setup menu, run uefictl again and restore the setting.
 
@@ -40,6 +40,8 @@ This reads firmware memory through `/dev/mem`. Kernel lockdown blocks it. Ask th
 Check existing photos and recordings first. Identify the pages that you still need. With user approval, use an available live video feed or capture device. Get separate approval before you record, restart the computer or use remote keyboard and mouse controls. Use the controls only to view the approved pages. Leave all setting values unchanged. Exit without saving changes. Stop capture and release control when you finish.
 
 If you cannot see the setup menu, ask the user for readable photos or a video of the missing pages. Check that each value is readable. Compare each displayed value with the interpreted readout.
+
+Some firmware opens more menus after a key combination in the setup menu. The forms show these menus with a condition on a variable, for example `MSIHiddenFun` on MSI laptops (Left Alt + Right Ctrl + Right Shift + F2 on the Main page). Search the documentation of the vendor and its users for the key combination. Do not use the highlighted line in an option list as the displayed value. Use the value next to the setting name.
 
 ## Preboot collector (optional)
 

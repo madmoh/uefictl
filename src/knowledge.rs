@@ -42,6 +42,8 @@ pub struct Setting {
 pub enum Format {
     Options(Vec<(u64, String)>),
     Hex,
+    /// UCS-2 text that ends at the first zero character.
+    Text,
     /// The setup menu calculates the value that it shows. The stored value has no meaning.
     Calculated,
     Number {
@@ -106,6 +108,7 @@ pub fn parse(text: &str) -> Board {
                 s.format = match f[1] {
                     "option" => Format::Options(Vec::new()),
                     "hex" => Format::Hex,
+                    "text" => Format::Text,
                     "calculated" => Format::Calculated,
                     "number" => Format::Number {
                         factor: f[2].parse().unwrap(),
@@ -134,7 +137,7 @@ pub fn parse(text: &str) -> Board {
     for s in &board.settings {
         assert!(
             !s.paths.is_empty()
-                && (1..=8).contains(&s.width)
+                && (matches!(s.format, Format::Text) || (1..=8).contains(&s.width))
                 && board.variables.iter().any(|v| v.key == s.variable),
             "invalid setting {} at offset {}",
             s.variable,
