@@ -4,7 +4,7 @@ uefictl uses ideas and knowledge from these projects.
 
 - uefisettings (https://github.com/linuxboot/uefisettings): reads the live menu database, evaluates the conditions that hide or grey out settings, and knows AMI access levels. It showed the settings that our own reader could not read.
 - uefi-mirror (https://github.com/chadcox/uefi-mirror): combines the firmware image with the live settings, and compares settings across BIOS versions.
-- UEFITool and UEFIExtract (https://github.com/LongSoft/UEFITool): extract the modules of a firmware image.
+- UEFITool and UEFIExtract (https://github.com/LongSoft/UEFITool): extract the modules of a firmware image. Their description of the AMI NVAR format is the model for the uefictl reader of the NVRAM store.
 - IFRExtractor-RS (https://github.com/LongSoft/IFRExtractor-RS): extracts the forms of the menu database.
 - EDK2 (https://github.com/tianocore/edk2): the reference behavior of IFR conditions.
 - setupvar (https://github.com/mrajster/setupvar), ifr-browser (https://github.com/lolwheel/ifr-browser) and bios-tuning (https://github.com/aaronsb/bios-tuning): browse and search setup settings.

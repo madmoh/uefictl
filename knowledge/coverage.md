@@ -36,3 +36,17 @@ SMBIOS board name: `X570 AORUS ULTRA`. Platform: AMD AM4, X570.
 | BIOS version | BIOS date | Tier | Knowledge | Live checks | Evidence |
 |---|---|---|---|---|---|
 | F39 | 2025-10-28 | Basic | | | firmware image |
+
+## Micro-Star International Co., Ltd.
+
+### MS-16S1
+
+SMBIOS board name: `MS-16S1`. Platform: PS63 Modern 8RD, Intel Core i7-8565U.
+
+| BIOS version | BIOS date | Tier | Knowledge | Live checks | Evidence |
+|---|---|---|---|---|---|
+| E16S1IMS.109 | 2019-07-26 | Live-tested | [ms-16s1-e16s1ims-109.txt](msi/ms-16s1-e16s1ims-109.txt) | A | firmware image; efivarfs; NVRAM store; setup menu video; preboot collector |
+
+| Live check | Date | Revision | CPU | Memory | Compared |
+|---|---|---|---|---|---|
+| A | 2026-12-22 | 1.0 | Intel Core i7-8565U | 2 × 8 GB SK Hynix HMA81GS6CJR8N-VK at 2400 MT/s | uefictl, run as root, read all 3181 settings from the NVRAM store and efivarfs. The setup menu video shows the menus that open after Left Alt + Right Ctrl + Right Shift + F2, on all pages from Main to Save & Exit. 750 settings had a readable value in the video, and each one agreed. The video does not show the pages of all PCI Express root ports or the settings that stay hidden. With the menus open, 759 of the 763 settings that the video shows are visible or greyed out in the readout, and 4 have unknown visibility. A change of xDCI Support and SDIO Access Mode in the setup menu changed only these two values in the readout. |

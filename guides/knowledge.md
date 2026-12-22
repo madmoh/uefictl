@@ -10,7 +10,8 @@ Each line has fields that tabs separate. Lines that start with `#` are comments.
 |---|---|---|
 | `board` | vendor, board, BIOS version | The board identity. The values must be the same as `board_vendor`, `board_name` and `bios_version` in `/sys/class/dmi/id`. |
 | `variable` | key, name, GUID, size | A UEFI variable in efivarfs. The key is the name, or `name@<first 8 GUID digits>` if two variables have the same name. uefictl does not interpret settings in a variable that has a different size. |
-| `fixed` | key, hex bytes | A variable that is not in efivarfs. The bytes come from evidence, for example the preboot collector. |
+| `nvram` | key, name, GUID, size | A UEFI variable in the NVRAM area of the flash chip. Use it only when efivarfs does not show the variable. uefictl reads the AMI NVAR store in use from the read-only MTD device `BIOS` and needs root for it. If the store has no record for the variable, uefictl uses the default from the same store, as the firmware does. |
+| `fixed` | key, hex bytes | A condition input that is not in efivarfs or the NVRAM store, for example `SystemAccess`. The bytes come from evidence, for example the preboot collector. Use it only if the value is the same on each identical computer, whatever its settings are, for example a hardware capability. Never use it for the stored value of a setting. |
 | `absent` | key | A variable that is not available. Conditions that use it are unknown. |
 | `setupvar` | name | Only in `knowledge/uefi/`. A variable name that the uninterpreted readout shows. |
 
@@ -24,6 +25,7 @@ A `setting` line starts a setting. The lines after it until the next `setting` l
 | `path` | menu path | The menu path, with ` > ` between the parts, as the setup menu shows it. The first path is the one that uefictl shows. |
 | `type` | `option` | The displayed value comes from the `option` lines. |
 | `type` | `hex` | The displayed value is the hexadecimal stored value. |
+| `type` | `text` | The displayed value is UCS-2 text that ends at the first zero character. The width can be more than 8 bytes. |
 | `type` | `number`, factor, base, decimals, prefix, unit | Displayed value = base + factor × stored value. Decimals `-1` removes trailing zeros. |
 | `type` | `calculated` | The setup menu shows a calculated value. The stored value has no meaning. |
 | `option` | code, label | The label for one stored value, as the setup menu shows it. |

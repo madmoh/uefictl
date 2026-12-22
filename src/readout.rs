@@ -89,9 +89,12 @@ struct Row<'a> {
 struct Values(HashMap<String, Option<Vec<u8>>>);
 
 impl Values {
+    fn bytes(&self, key: &str, offset: usize, width: usize) -> Option<&[u8]> {
+        self.0.get(key)?.as_ref()?.get(offset..offset + width)
+    }
+
     fn field(&self, key: &str, offset: usize, width: usize) -> Option<u64> {
-        let bytes = self.0.get(key)?.as_ref()?.get(offset..offset + width)?;
-        Some(bytes.iter().rev().fold(0, |n, &b| n << 8 | u64::from(b)))
+        self.bytes(key, offset, width).map(number)
     }
 
     /// Evaluate a condition in postfix form. The result is None when an input is unknown.
@@ -201,12 +204,17 @@ fn binary(op: &str, left: Value, right: Value) -> Option<Value> {
     }))
 }
 
+fn number(bytes: &[u8]) -> u64 {
+    bytes.iter().rev().fold(0, |n, &b| n << 8 | u64::from(b))
+}
+
 fn hex(code: u64, width: usize) -> String {
     format!("0x{code:0digits$X}", digits = width * 2)
 }
 
 /// The displayed value, or a note with the matching labels when there is none.
-fn display(s: &Setting, raw: u64) -> Result<String, (&'static str, Vec<&str>)> {
+fn display<'a>(s: &'a Setting, bytes: &[u8]) -> Result<String, (&'static str, Vec<&'a str>)> {
+    let raw = number(bytes);
     if let Some((_, label)) = s.specials.iter().find(|(code, _)| *code == raw) {
         return Ok(label.clone());
     }
@@ -230,6 +238,7 @@ fn display(s: &Setting, raw: u64) -> Result<String, (&'static str, Vec<&str>)> {
             ));
         }
         Format::Hex => hex(raw, s.width),
+        Format::Text => firmware::text(bytes),
         Format::Number {
             factor,
             base,
@@ -252,23 +261,52 @@ fn display(s: &Setting, raw: u64) -> Result<String, (&'static str, Vec<&str>)> {
 }
 
 fn read_values(board: &Board) -> Values {
+    let wanted: Vec<_> = board
+        .variables
+        .iter()
+        .filter_map(|v| match &v.source {
+            Source::Nvram(name, guid, _) => Some((name.clone(), guid.clone())),
+            _ => None,
+        })
+        .collect();
+    let nvram = (!wanted.is_empty())
+        .then(|| firmware::nvram(&wanted))
+        .and_then(|store| store.map_err(|error| eprintln!("{error}")).ok());
     let mut values = HashMap::new();
     for v in &board.variables {
-        let bytes = match &v.source {
-            Source::Efivarfs(name, guid, size) => match firmware::variable(name, guid) {
-                Some(data) if data.len() == *size => Some(data),
-                Some(data) => {
+        let (name, data, size) = match &v.source {
+            Source::Efivarfs(name, guid, size) => (name, firmware::variable(name, guid), size),
+            Source::Nvram(name, guid, size) => {
+                let data = nvram
+                    .as_ref()
+                    .and_then(|store| store.get(&(name.clone(), guid.clone())));
+                if data.is_some_and(Option::is_none) {
                     eprintln!(
-                        "{name} has {} bytes, but the knowledge is for {size} bytes. \
-                         uefictl does not interpret the settings in {name}.",
-                        data.len()
+                        "The NVRAM store has no single valid copy of {name}. uefictl does not interpret it."
                     );
-                    None
                 }
-                None => None,
-            },
-            Source::Fixed(data) => Some(data.clone()),
-            Source::Absent => None,
+                (name, data.cloned().flatten(), size)
+            }
+            Source::Fixed(data) => {
+                values.insert(v.key.clone(), Some(data.clone()));
+                continue;
+            }
+            Source::Absent => {
+                values.insert(v.key.clone(), None);
+                continue;
+            }
+        };
+        let bytes = match data {
+            Some(data) if data.len() == *size => Some(data),
+            Some(data) => {
+                eprintln!(
+                    "{name} has {} bytes, but the knowledge is for {size} bytes. \
+                     uefictl does not interpret the settings in {name}.",
+                    data.len()
+                );
+                None
+            }
+            None => None,
         };
         values.insert(v.key.clone(), bytes);
     }
@@ -318,8 +356,8 @@ fn interpreted(board: &Board) -> Data<'_> {
         *status_counts.entry(status).or_default() += 1;
         let path = &s.paths[0];
         let (menu, setting) = path.rsplit_once(" > ").unwrap_or(("Setup", path));
-        let raw = values.field(&s.variable, s.offset, s.width);
-        let (value, note, possible_values) = match raw.map(|code| display(s, code)) {
+        let bytes = values.bytes(&s.variable, s.offset, s.width);
+        let (value, note, possible_values) = match bytes.map(|bytes| display(s, bytes)) {
             Some(Ok(value)) => (Some(value), None, Vec::new()),
             Some(Err((note, labels))) => (None, Some(note), labels),
             None => (None, Some("The stored value is unavailable."), Vec::new()),
@@ -330,9 +368,9 @@ fn interpreted(board: &Board) -> Data<'_> {
             .find(|(e, _)| values.eval(e) == Some(true));
         settings.push(FlowMap(Row {
             setting,
-            stored_value: raw
+            stored_value: bytes
                 .filter(|_| value.is_none())
-                .map(|code| hex(code, s.width)),
+                .map(|bytes| hex(number(bytes), s.width)),
             displayed_value: value,
             effective_value: effective.map(|(_, label)| label.as_str()),
             possible_values,
