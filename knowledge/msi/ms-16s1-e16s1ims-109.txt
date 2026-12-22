@@ -10,8 +10,6 @@ board	Micro-Star International Co., Ltd.	MS-16S1	E16S1IMS.109
 variable	Timeout	Timeout	8be4df61-93ca-11d2-aa0d-00e098032b8c	2
 variable	MSIHiddenFun	MSIHiddenFun	2a28a81a-dcbf-42f2-8366-b92fa64fe7f7	1
 variable	MsiDCVarData	MsiDCVarData	dd96baaf-145e-4f56-b1cf-193256298e99	20
-variable	CpuSetupVolatileData	CpuSetupVolatileData	b08f97ff-e6e8-4193-a997-5e9e9b0adb32	12
-variable	NBGopPlatformData	NBGopPlatformData	ec87d643-eba4-4bb5-a1e5-3f3e36b20da9	2
 variable	SecureBoot	SecureBoot	8be4df61-93ca-11d2-aa0d-00e098032b8c	1
 variable	SetupCpuFeatures	SetupCpuFeatures	ec87d643-eba4-4bb5-a1e5-3f3e36b20da9	48
 # The firmware image gives the GUIDs and sizes below.
@@ -36,14 +34,22 @@ nvram	PCI_COMMON	PCI_COMMON	aca9f304-21e2-4852-9875-7ff4881d67a5	7
 fixed	SystemAccess	00
 fixed	UsbControllerNum	00000002
 fixed	NBPlatformData	0000000000000001
-# SetupVolatileData gives the CPU and chipset type, the PCI Express lane assignment and
-# the controllers that the chipset has. The setup menu video agrees with these values.
+# SetupVolatileData gives the CPU and chipset type, the VT-d capability, the PCI Express
+# lane assignment and the controllers that the chipset has. The setup menu video agrees
+# with these values.
 # Unknown bytes and bytes that depend on the installed drives are 0. No condition uses them.
-fixed	SetupVolatileData	000014000102000000010000000000030303030002020200020300000202020505050505050505000101010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001010101010100000001010101010000000001
-# AmiGopPolicySetupData depends on the connected displays. The preboot collector did not
-# find SetupAmtFeatures.
+fixed	SetupVolatileData	000014000102000100010000000000030303030002020200020300000202020505050505050505000101010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001010101010100000001010101010000000001
+# The Setup module makes CpuSetupVolatileData and NBGopPlatformData only if the user opens
+# the setup menu. Then efivarfs shows them until the next start. They give the CPU type, its
+# voltage domains and the functions of the internal display. Bytes 4 to 6 of
+# CpuSetupVolatileData are 0 here, and no condition uses them.
+fixed	CpuSetupVolatileData	e00608000000000000000001
+fixed	NBGopPlatformData	0101
+# No firmware module makes SetupAmtFeatures. The setup menu video shows the AMT menu, which
+# the value 1 hides.
+fixed	SetupAmtFeatures	00
+# AmiGopPolicySetupData depends on the connected displays.
 absent	AmiGopPolicySetupData
-absent	SetupAmtFeatures
 
 # IFR question 0xCBB. SuppressIf compares question 0xCF3 with 1.
 setting	Timeout	0	2
@@ -337,9 +343,10 @@ option	0	Disabled
 option	1	Enabled
 route	@SystemAccess:0:1 1 eq @Setup:4802:1 1 eq or @SecureBootSetup:1:1 0 eq or
 
-# Settings that the setup menu does not show at first. MSIHiddenFun is 1 at each start and
-# closes their menus. Left Alt + Right Ctrl + Right Shift + F2 on the Main page opens the
-# menus until the next start. The setup menu video shows them open.
+# Settings that the setup menu does not show at first. If MSIHiddenFun is 1, their menus are
+# closed. Left Alt + Right Ctrl + Right Shift + F2 on the Main page opens the menus, which the
+# setup menu video shows. After an exit without a save, MSIHiddenFun was 1 at the next start.
+# After a save with open menus, it was 0.
 # The forms give all labels. Forms without a link from another form have closed routes.
 # Numbers are stored values. They do not show active hardware limits.
 # IFR question 0x702A in the PciDynamicSetup forms.
@@ -4520,7 +4527,7 @@ path	Advanced > System Agent (SA) Configuration > VT-d
 type	option
 option	0	Disabled
 option	1	Enabled
-hide	? 0 eq
+hide	@SetupVolatileData:7:1 0 eq
 grey	? 1 eq
 route	@MSIHiddenFun:0:1 1 eq
 
@@ -4563,7 +4570,7 @@ type	option
 option	1	Enabled
 option	0	Disabled
 hide	@SetupCpuFeatures:24:1 0 eq
-grey	? 0 eq @Setup:2584:1 0 eq or
+grey	@SetupVolatileData:7:1 0 eq @Setup:2584:1 0 eq or
 route	@MSIHiddenFun:0:1 1 eq
 
 # IFR question 0x206
