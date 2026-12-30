@@ -11,13 +11,17 @@ Each line has fields that tabs separate. Lines that start with `#` are comments.
 | `board` | vendor, board, BIOS version | The board identity. The values must be the same as `board_vendor`, `board_name` and `bios_version` in `/sys/class/dmi/id`. |
 | `variable` | key, name, GUID, size | A UEFI variable in efivarfs. The key is the name, or `name@<first 8 GUID digits>` if two variables have the same name. uefictl does not interpret settings in a variable that has a different size. |
 | `nvram` | key, name, GUID, size | A UEFI variable in the NVRAM area of the flash chip. Use it only when efivarfs does not show the variable. uefictl reads the AMI NVAR store in use from the read-only MTD device `BIOS` and needs root for it. If the store has no record for the variable, uefictl uses the default from the same store, as the firmware does. |
-| `fixed` | key, hex bytes | A condition input that is not in efivarfs or the NVRAM store. The bytes come from evidence, for example the preboot collector. Use it only if the value is the same on each identical computer, whatever its settings are, for example a hardware capability. Show the source of the value in the firmware code or the hardware. If settings or connected devices can change the value, use `absent` or `?`. `SystemAccess` is the exception: `00` gives the statuses of the administrator view. Never use `fixed` for the stored value of a setting. |
+| `fixed` | key, hex bytes | A condition input that stays the same for all configurations that match this knowledge. In a comment, identify the source in the firmware code or hardware. Explain why the input stays the same. Never use it for the stored value of a setting. |
 | `absent` | key | A variable that is not available. Conditions that use it are unknown. |
 | `setupvar` | name | Only in `knowledge/uefi/`. A variable name that the uninterpreted readout shows. |
 
 ## Setting lines
 
 A `setting` line starts a setting. The lines after it until the next `setting` line belong to it.
+
+Trace each setting to its UEFI variable and check that its offset and width fit the verified layout. Compare the menu paths, encodings and conditions before you combine entries. Equal names can refer to different fields. One field can have several paths or different meanings under different conditions. Keep distinct meanings separate.
+
+Use the exact labels and units from the setup menu. If other stored values determine the effective value that the setup menu shows, add an `effective` line. Use `type calculated` for an always greyed out setting only if the setup menu calculates the value and the stored value has no meaning.
 
 | Line | Fields | Meaning |
 |---|---|---|
@@ -36,6 +40,12 @@ A `setting` line starts a setting. The lines after it until the next `setting` l
 | `route` | condition | One menu route to the setting. If the condition is true, the route is closed. If all routes are closed, the menu is restricted. Write `false` for an open route. |
 
 ## Conditions
+
+Check each reference against its variable layout. Preserve each route so that one closed route cannot hide an open one.
+
+Read inputs that can change with the hardware, access level or settings on each run. If you cannot read an input, use `absent` for an unavailable UEFI variable or `?` for an unknown input. One observation cannot establish a constant.
+
+For `SystemAccess`, you can specify the administrator view with `fixed` and `00`. This value does not establish the access level of the person who runs uefictl. State which view you checked and which restrictions can differ in the user view.
 
 A condition is in postfix form, with spaces between the tokens:
 

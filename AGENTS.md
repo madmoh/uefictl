@@ -18,8 +18,12 @@ Read the firmware settings of your computer motherboard.
 
 ## Knowledge and contributions
 
-- A change that adds or corrects knowledge for a board changes only files in `knowledge/` and never the code in `src/`.
-- The guides lead each contributor to one pull request to the main repository, never to changes that stay in a fork.
+- A commit that adds or corrects knowledge for a board changes only files in `knowledge/`. If the program needs a general change to read or interpret the settings, explain the limit and get the user's approval for the wider scope. Keep the general change in a separate commit in the same pull request.
+- The guides lead each contributor to one pull request to the main repository, never to changes that stay in a fork. Start with `guides/contribute.md`.
+
+## Pull request review
+
+- Check the diff and the evidence summary without access to the contributor's computer or private files. Request missing evidence and corrections on the pull request with the user's approval. Verify the results before merge.
 
 ## Documentation
 
