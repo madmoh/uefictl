@@ -282,7 +282,7 @@ fn read_values(board: &Board) -> Values {
                     .and_then(|store| store.get(&(name.clone(), guid.clone())));
                 if data.is_some_and(Option::is_none) {
                     eprintln!(
-                        "The NVRAM store has no single valid copy of {name}. uefictl does not interpret it."
+                        "The NVRAM store has no single supported record of {name}. uefictl does not interpret it."
                     );
                 }
                 (name, data.cloned().flatten(), size)

@@ -91,8 +91,8 @@ pub fn text(data: &[u8]) -> String {
 }
 
 const MTD: &str = "/sys/class/mtd";
-/// File system GUID of an AMI NVRAM firmware volume, 8c8ce578-8a3d-4f1c-9935-896185c32dd3.
-const NVRAM_VOLUME: [u8; 16] = *b"\x78\xe5\x8c\x8c\x3d\x8a\x1c\x4f\x99\x35\x89\x61\x85\xc3\x2d\xd3";
+/// EFI_FIRMWARE_FILE_SYSTEM2_GUID of a firmware volume, 8c8ce578-8a3d-4f1c-9935-896185c32dd3.
+const VOLUME: [u8; 16] = *b"\x78\xe5\x8c\x8c\x3d\x8a\x1c\x4f\x99\x35\x89\x61\x85\xc3\x2d\xd3";
 /// Name of the file that holds the NVAR records, cef5b9a3-476d-497f-9fdc-e98143e0422c.
 const NVAR_FILE: [u8; 16] = *b"\xa3\xb9\xf5\xce\x6d\x47\x7f\x49\x9f\xdc\xe9\x81\x43\xe0\x42\x2c";
 /// The variable that holds a nested store with the factory defaults, as (name, GUID).
@@ -100,22 +100,30 @@ const DEFAULTS: (&str, &str) = ("StdDefaults", "4599d26f-1a11-49b8-b91f-858745cf
 const NO_LINK: usize = 0xff_ffff;
 
 /// The wanted UEFI variables in the NVRAM area of the BIOS flash chip, keyed by (name, GUID).
-/// None marks a name and GUID with more than one valid record or a broken chain of links.
+/// None marks a name and GUID with more than one valid record, an unsupported record or a broken
+/// chain of links.
 pub type Nvram = HashMap<(String, String), Option<Vec<u8>>>;
 
 /// Read the NVRAM store that is in use from the read-only MTD device of the BIOS region.
 /// Keep only the wanted variables, as (name, GUID).
 pub fn nvram(wanted: &[(String, String)]) -> Result<Nvram, String> {
-    let device = fs::read_dir(MTD)
+    let devices: Vec<_> = fs::read_dir(MTD)
         .into_iter()
         .flatten()
         .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
-        .find(|name| {
+        .filter(|name| {
             !name.ends_with("ro")
                 && fs::read_to_string(format!("{MTD}/{name}/name"))
                     .is_ok_and(|n| n.trim() == "BIOS")
         })
-        .ok_or("Linux shows no MTD device for the BIOS region of the flash chip.")?;
+        .collect();
+    let device = match &devices[..] {
+        [device] => device,
+        [] => {
+            return Err("Linux shows no MTD device for the BIOS region of the flash chip.".into());
+        }
+        _ => return Err("Linux shows more than one MTD device with the name BIOS.".into()),
+    };
     let path = format!("/dev/{device}ro");
     let file = File::open(&path).map_err(|error| match error.kind() {
         ErrorKind::PermissionDenied => {
@@ -131,45 +139,60 @@ pub fn nvram(wanted: &[(String, String)]) -> Result<Nvram, String> {
     store(&file, size, wanted)
 }
 
-/// Find the one NVAR file in use in the NVRAM volumes, and read its records.
-fn store(file: &File, size: u64, wanted: &[(String, String)]) -> Result<Nvram, String> {
+/// Find the one NVAR file in use in the firmware volumes, and read its records.
+/// Read only the headers of the volumes and of the other files. Ignore a volume with an invalid
+/// header, and the rest of a volume after an invalid file header.
+fn store(flash: &File, size: u64, wanted: &[(String, String)]) -> Result<Nvram, String> {
     let read = |offset: u64, length: usize| {
         let mut buffer = vec![0; length];
-        file.read_exact_at(&mut buffer, offset)
+        flash
+            .read_exact_at(&mut buffer, offset)
             .map(|()| buffer)
             .map_err(|error| format!("Cannot read the BIOS flash chip: {error}"))
     };
     let mut in_use = Vec::new();
     for base in (0..size).step_by(0x1_0000) {
-        let header = read(base, 0x40)?;
-        if header[0x10..0x20] != NVRAM_VOLUME || &header[0x28..0x2c] != b"_FVH" {
+        let header = read(base, 0x48)?;
+        if header[0x10..0x20] != VOLUME || &header[0x28..0x2c] != b"_FVH" {
             continue;
         }
         let length = u64::from_le_bytes(header[0x20..0x28].try_into().unwrap());
-        let header_length = usize::from(u16::from_le_bytes([header[0x30], header[0x31]]));
-        if !(header_length..=0x10_0000).contains(&(length as usize)) || base + length > size {
+        let header_length = u16::from_le_bytes([header[0x30], header[0x31]]);
+        // The smallest header has one block map entry and its terminator.
+        if header_length < 0x48
+            || !header_length.is_multiple_of(2)
+            || !(u64::from(header_length)..=size - base).contains(&length)
+        {
             continue;
         }
-        let volume = read(base, length as usize)?;
-        let checksum = volume[..header_length].chunks(2).fold(0u16, |sum, word| {
-            sum.wrapping_add(u16::from_le_bytes([word[0], word[1]]))
-        });
+        let checksum = read(base, header_length.into())?
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .fold(0u16, |sum, &word| {
+                sum.wrapping_add(u16::from_le_bytes(word))
+            });
         // EFI_FVB2_ERASE_POLARITY: erased bits read as 1, so file states are inverted.
         let erased = u32::from_le_bytes(header[0x2c..0x30].try_into().unwrap()) & 0x800 != 0;
         if checksum != 0 || !erased {
             continue;
         }
-        let mut offset = header_length;
-        while let Some(file) = volume.get(offset..offset + 24) {
-            let length = usize::from_le_bytes([file[20], file[21], file[22], 0, 0, 0, 0, 0]);
-            if file.iter().all(|&b| b == 0xff) || length < 24 || offset + length > volume.len() {
+        let mut offset = u64::from(header_length);
+        while offset + 24 <= length {
+            let file = read(base + offset, 24)?;
+            // EFI_FILE_DATA_VALID set, EFI_FILE_DELETED and EFI_FILE_HEADER_INVALID clear.
+            let wanted_file = file[..16] == NVAR_FILE && !file[23] & 0x34 == 0x04;
+            let file_length = le24(&file[20..]);
+            if file_length < 24 || file_length as u64 > length - offset {
+                if wanted_file {
+                    return Err("The NVRAM store has an invalid length.".into());
+                }
                 break;
             }
-            // EFI_FILE_DATA_VALID set, EFI_FILE_DELETED and EFI_FILE_HEADER_INVALID clear.
-            if file[..16] == NVAR_FILE && !file[23] & 0x34 == 0x04 {
-                in_use.push(volume[offset + 24..offset + length].to_vec());
+            if wanted_file {
+                in_use.push(read(base + offset + 24, file_length - 24)?);
             }
-            offset = (offset + length).next_multiple_of(8);
+            offset = (offset + file_length as u64).next_multiple_of(8);
         }
     }
     let data = match &in_use[..] {
@@ -203,14 +226,13 @@ fn records(data: &[u8], wanted: &[(String, String)]) -> Result<Nvram, String> {
         if &header[..4] != b"NVAR" || length < 10 || offset + length > data.len() {
             return Err(invalid());
         }
-        let link = usize::from_le_bytes([header[6], header[7], header[8], 0, 0, 0, 0, 0]);
-        headers.insert(offset, (length, link, header[9]));
+        headers.insert(offset, (length, le24(&header[6..]), header[9]));
         offset += length;
     }
     let mut variables = Nvram::new();
     for (&start, &(length, mut link, flags)) in &headers {
-        // Valid, not a data-only update, and no extended header, hardware error or authentication.
-        if flags & 0xf8 != 0x80 {
+        // Skip deleted records and data-only updates.
+        if flags & 0x88 != 0x80 {
             continue;
         }
         let record = &data[start..start + length];
@@ -248,9 +270,10 @@ fn records(data: &[u8], wanted: &[(String, String)]) -> Result<Nvram, String> {
         if !wanted.contains(&key) {
             continue;
         }
-        let mut current = Some(value);
+        // Records with an extended header, a hardware error or authentication are unsupported.
+        let mut current = (flags & 0x70 == 0).then_some(value);
         let mut at = start;
-        while link != NO_LINK {
+        while current.is_some() && link != NO_LINK {
             at += link;
             match headers.get(&at) {
                 Some(&(next_length, next_link, next_flags))
@@ -271,6 +294,11 @@ fn records(data: &[u8], wanted: &[(String, String)]) -> Result<Nvram, String> {
             .or_insert(current.map(<[u8]>::to_vec));
     }
     Ok(variables)
+}
+
+/// Read a 24-bit little-endian length or link.
+fn le24(b: &[u8]) -> usize {
+    u32::from_le_bytes([b[0], b[1], b[2], 0]) as usize
 }
 
 /// Format an EFI_GUID in its mixed-endian byte order.
