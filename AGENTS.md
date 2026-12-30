@@ -8,7 +8,8 @@ Read the firmware settings of your computer motherboard.
 
 ## Program
 
-- When uefictl runs, it reads stored values from efivarfs and the board identity from SMBIOS. It reads no firmware image and no menu database, and it downloads nothing.
+- When uefictl runs, it reads the board identity from SMBIOS and stored values from efivarfs. If the knowledge names `nvram` variables, it also reads the NVRAM area of the flash chip through the read-only MTD device of the BIOS region. This needs root. It reads no firmware image and no menu database, and it downloads nothing.
+- uefictl reads each stored value from the running computer each time. Evidence gives the knowledge to interpret stored values. Evidence never gives the stored value of a setting. Test: on an identical computer with different settings, uefictl must show the correct values without new evidence.
 - A board with knowledge gets the interpreted readout. Any other board gets the uninterpreted readout.
 - uefictl has a minimal interface. Diagnostics, research and knowledge gathering belong to the contribution guides that `uefictl contribute` gives to the coding agent, never to options, subcommands or a second program. Never add an option or a subcommand without explicit confirmation from the user.
 - Add a dependency only when uefictl cannot do the task without it.
