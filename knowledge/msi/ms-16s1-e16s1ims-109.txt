@@ -24,32 +24,38 @@ nvram	NetworkStackVar	NetworkStackVar	d1405d16-7afc-4695-bb12-41459d3695a2	8
 nvram	AMITSESetup	AMITSESetup	c811fa38-42c8-4579-a9bb-60e94eddfb34	82
 nvram	PCI_COMMON	PCI_COMMON	aca9f304-21e2-4852-9875-7ff4881d67a5	7
 
-# Condition inputs from the preboot collector on the PS63 Modern 8RD. The firmware
-# makes them at each start from the hardware and the access level, not from settings.
-# They are the same on each PS63 Modern 8RD with administrator access or no password.
-# SystemAccess 0 is administrator access. UsbControllerNum gives two xHCI controllers.
-# NBPlatformData byte 7 is the VT-d capability of the CPU (IFR question 0xDF3).
-# If it is 0, the setup menu shows VT-d as N/A. The collector read only byte 7.
-# Bytes 0 to 6 are unknown, and no condition uses them.
+# Condition inputs that are the same on each MS-16S1 with this BIOS version, whatever its
+# settings are. The preboot collector gave the values. The code that writes each input in the
+# firmware modules shows its source. Other bytes are 0 here, and no condition uses them.
+#
+# SystemAccess 0 is the administrator view of the setup menu. With a user password, the user
+# view can grey out more settings and close more menus.
 fixed	SystemAccess	00
-fixed	UsbControllerNum	00000002
+# The conditions compare the USB controller counts only with 0. The chipset has an xHCI
+# controller, which no setting disables, and no EHCI controller. The xHCI count can be higher.
+fixed	UsbControllerNum	00000001
+# Byte 7 is the VT-d capability of the CPU, from the host bridge register CAPID0.
 fixed	NBPlatformData	0000000000000001
-# SetupVolatileData gives the CPU and chipset type, the VT-d capability, the PCI Express
-# lane assignment and the controllers that the chipset has. The setup menu video agrees
-# with these values.
-# Unknown bytes and bytes that depend on the installed drives are 0. No condition uses them.
-fixed	SetupVolatileData	000014000102000100010000000000030303030002020200020300000202020505050505050505000101010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001010101010100000001010101010000000001
-# The Setup module makes CpuSetupVolatileData and NBGopPlatformData only if the user opens
-# the setup menu. Then efivarfs shows them until the next start. They give the CPU type, its
-# voltage domains and the functions of the internal display. Bytes 4 to 6 of
-# CpuSetupVolatileData are 0 here, and no condition uses them.
+# SetupVolatileData:
+#   4 and 5: platform type and flavor, from the board ID and the chipset ID
+#   7: VT-d capability of the CPU, from the host bridge register CAPID0
+#   9, 41, 134 to 146: constants in the Setup module
+#   10: 0 because the flash descriptor has no region for Gigabit Ethernet
+#   15 to 38: PCI Express lane assignment, from the chipset fuses and straps
+#   40 and 42: 1 on a low-power chipset
+#   47 to 50: PEG link state. The Setup module reads it only if the platform flavor is 1.
+fixed	SetupVolatileData	000000000102000100010000000000030303030002020200020300000202020505050505050505000101010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001010101010100000001010101000000000000
+# CPU ID (bytes 0 to 3), a CPU capability (byte 7) and the voltage domains (bytes 8 to 11)
 fixed	CpuSetupVolatileData	e00608000000000000000001
-fixed	NBGopPlatformData	0101
 # No firmware module makes SetupAmtFeatures. The setup menu video shows the AMT menu, which
 # the value 1 hides.
 fixed	SetupAmtFeatures	00
-# AmiGopPolicySetupData depends on the connected displays.
+# These inputs depend on the connected displays and the display driver in use.
 absent	AmiGopPolicySetupData
+absent	NBGopPlatformData
+# A condition with "?" uses an input that settings or connected devices can change, or an input
+# with an unknown source: SetupVolatileData 2 and 3 (unknown), 53 to 60 (SATA pins), 62 to 115
+# (drives), 147, 150 and 151 (unknown), 152 (CNVi wireless device) and UsbMassDevValid.
 
 # IFR question 0xCBB. SuppressIf compares question 0xCF3 with 1.
 setting	Timeout	0	2
@@ -10542,7 +10548,7 @@ path	Advanced > PCH-IO Configuration > Compatible Revision ID
 type	option
 option	0	Disabled
 option	1	Enabled
-grey	@SetupVolatileData:147:1 0 eq
+grey	? 0 eq
 route	@MSIHiddenFun:0:1 1 eq
 
 # IFR question 0x4AE
@@ -11311,7 +11317,7 @@ path	Advanced > PCH-IO Configuration > SATA And RST Configuration > Mechanical P
 type	option
 option	0	Disabled
 option	1	Enabled
-hide	@Setup:2935:1 0 eq @Setup:2946:1 0 eq @SetupVolatileData:53:1 0 eq or or
+hide	@Setup:2935:1 0 eq @Setup:2946:1 0 eq ? 0 eq or or
 route	@MSIHiddenFun:0:1 1 eq
 
 # IFR question 0x522
@@ -11399,7 +11405,7 @@ path	Advanced > PCH-IO Configuration > SATA And RST Configuration > Mechanical P
 type	option
 option	0	Disabled
 option	1	Enabled
-hide	@Setup:2935:1 0 eq @Setup:2947:1 0 eq @SetupVolatileData:54:1 0 eq or or
+hide	@Setup:2935:1 0 eq @Setup:2947:1 0 eq ? 0 eq or or
 route	@MSIHiddenFun:0:1 1 eq
 
 # IFR question 0x52C
@@ -11487,7 +11493,7 @@ path	Advanced > PCH-IO Configuration > SATA And RST Configuration > Mechanical P
 type	option
 option	0	Disabled
 option	1	Enabled
-hide	@Setup:2935:1 0 eq @Setup:2948:1 0 eq @SetupVolatileData:55:1 0 eq or or
+hide	@Setup:2935:1 0 eq @Setup:2948:1 0 eq ? 0 eq or or
 route	@MSIHiddenFun:0:1 1 eq
 
 # IFR question 0x536
@@ -11575,7 +11581,7 @@ path	Advanced > PCH-IO Configuration > SATA And RST Configuration > Mechanical P
 type	option
 option	0	Disabled
 option	1	Enabled
-hide	@Setup:2935:1 0 eq @SetupVolatileData:5:1 1 eq not or @Setup:2949:1 0 eq @SetupVolatileData:56:1 0 eq or or
+hide	@Setup:2935:1 0 eq @SetupVolatileData:5:1 1 eq not or @Setup:2949:1 0 eq ? 0 eq or or
 route	@MSIHiddenFun:0:1 1 eq
 
 # IFR question 0x540
@@ -11663,7 +11669,7 @@ path	Advanced > PCH-IO Configuration > SATA And RST Configuration > Mechanical P
 type	option
 option	0	Disabled
 option	1	Enabled
-hide	@Setup:2935:1 0 eq @SetupVolatileData:5:1 1 eq not or @Setup:2950:1 0 eq @SetupVolatileData:57:1 0 eq or or
+hide	@Setup:2935:1 0 eq @SetupVolatileData:5:1 1 eq not or @Setup:2950:1 0 eq ? 0 eq or or
 route	@MSIHiddenFun:0:1 1 eq
 
 # IFR question 0x54A
@@ -11751,7 +11757,7 @@ path	Advanced > PCH-IO Configuration > SATA And RST Configuration > Mechanical P
 type	option
 option	0	Disabled
 option	1	Enabled
-hide	@Setup:2935:1 0 eq @SetupVolatileData:5:1 1 eq not or @Setup:2951:1 0 eq @SetupVolatileData:58:1 0 eq or or
+hide	@Setup:2935:1 0 eq @SetupVolatileData:5:1 1 eq not or @Setup:2951:1 0 eq ? 0 eq or or
 route	@MSIHiddenFun:0:1 1 eq
 
 # IFR question 0x554
@@ -11839,7 +11845,7 @@ path	Advanced > PCH-IO Configuration > SATA And RST Configuration > Mechanical P
 type	option
 option	0	Disabled
 option	1	Enabled
-hide	@Setup:2935:1 0 eq @SetupVolatileData:5:1 1 eq not or @Setup:2952:1 0 eq @SetupVolatileData:59:1 0 eq or or
+hide	@Setup:2935:1 0 eq @SetupVolatileData:5:1 1 eq not or @Setup:2952:1 0 eq ? 0 eq or or
 route	@MSIHiddenFun:0:1 1 eq
 
 # IFR question 0x55E
@@ -11927,7 +11933,7 @@ path	Advanced > PCH-IO Configuration > SATA And RST Configuration > Mechanical P
 type	option
 option	0	Disabled
 option	1	Enabled
-hide	@Setup:2935:1 0 eq @SetupVolatileData:5:1 1 eq not or @Setup:2953:1 0 eq @SetupVolatileData:60:1 0 eq or or
+hide	@Setup:2935:1 0 eq @SetupVolatileData:5:1 1 eq not or @Setup:2953:1 0 eq ? 0 eq or or
 route	@MSIHiddenFun:0:1 1 eq
 
 # IFR question 0x568
@@ -21030,7 +21036,7 @@ type	option
 option	0	Disabled
 option	1	Enabled
 hide	@Setup:4235:1 0 eq @Setup:4240:1 3 eq not or @SetupVolatileData:139:1 0 eq or
-grey	@SetupVolatileData:152:1 1 eq
+grey	? 1 eq
 route	@MSIHiddenFun:0:1 1 eq @SetupVolatileData:4:1 4 eq or
 
 # IFR question 0x96A
@@ -24682,7 +24688,7 @@ path	Advanced > Platform Settings > DGPU Power Enable
 type	option
 option	1	Enabled
 option	0	Disabled
-hide	@SetupVolatileData:2:2 24 eq not @SetupVolatileData:2:2 25 eq not and
+hide	? 24 eq not ? 25 eq not and
 route	@MSIHiddenFun:0:1 1 eq @SetupVolatileData:4:1 1 eq not @SetupVolatileData:4:1 5 eq not and or
 
 # IFR question 0xB49
